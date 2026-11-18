@@ -120,11 +120,25 @@
             }
 
             const colorKey = item.colorKey || "public-team";
-            const markerIcon = L.divIcon({
-                className: "resq-map-marker-icon",
-                html: `<span class="resq-map-marker resq-map-marker--${colorKey}"></span>`,
-                iconSize: [18, 18],
-                iconAnchor: [9, 9]
+
+            const markerImages = {
+                    "critical-need": "/images/markers/critical-need.png",
+                    "planned-need": "/images/markers/planned-need.png",
+                    "available-resource": "/images/markers/available-resource.png"
+                };
+
+            const markerIcon = markerImages[colorKey]
+                ? L.icon({
+                    iconUrl: markerImages[colorKey],
+                    iconSize: [35, 48],
+                    iconAnchor: [18, 45],
+                    popupAnchor: [0, -35]
+                })
+                : L.divIcon({
+                    className: "resq-map-marker-icon",
+                    html: `<span class="resq-map-marker resq-map-marker--${colorKey}"></span>`,
+                    iconSize: [18, 18],
+                    iconAnchor: [9, 9]
             });
 
             L.marker([latitude, longitude], { icon: markerIcon })
