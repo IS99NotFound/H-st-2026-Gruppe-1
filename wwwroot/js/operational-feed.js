@@ -107,7 +107,7 @@
         clusterGroup.addLayers(markers);
     }
 
-    // Distance between to points
+    // Distance between two points
     function kmBetween(a, b) {
         const R = 6371;
         const dLat = (b.lat - a.lat) * Math.PI / 180;
