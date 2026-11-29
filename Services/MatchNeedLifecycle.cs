@@ -75,21 +75,22 @@ public class MatchNeedLifecycle
         CompleteAcceptedMatches(_db.MatchRecords.Where(m => m.NeedId == needId && m.Status == "accepted"));
     }
 
-    //Removes the matches from Needs, (fremmednøkkel)
-    public void RemoveMatchesFromNeed(int needId)
+    //A withdrawn resource can no longer be assigned or requested
+    public void WithdrawMatches(int resourceId)
     {
-        var records = _db.MatchRecords.Where(m => m.NeedId == needId).ToList();
-        var assignedResourceIds = records
-            .Where(m => m.Status == "accepted")
-            .Select(m => m.ResourceId)
+        var records = _db.MatchRecords
+            .Where(m => m.ResourceId == resourceId
+                    && (m.Status == "accepted" || m.Status == "proposed"))
             .ToList();
-
-        _db.MatchRecords.RemoveRange(records);
+        foreach (var record in records)
+        {
+            record.Status = "declined";
+        }
         _db.SaveChanges();
 
-        foreach (var resourceId in assignedResourceIds)
+        foreach (var record in records)
         {
-            ReleaseResource(resourceId);
+            RefreshNeedStatus(record.NeedId);
         }
     }
 
@@ -97,9 +98,11 @@ public class MatchNeedLifecycle
     public int ReleaseFinishedAssignments()
     {
         var now = DateTime.Now;
+        var today = DateTime.Today;
 
+        //A deadline without a time (00:00) lasts the whole day
         var expiredNeeds = _db.Needs
-            .Where(n => n.Deadline != null && n.Deadline < now
+            .Where(n => n.Deadline != null && n.Deadline < now && n.Deadline != today
                     && (n.Status == "new" || n.Status == "under_review" || n.Status == "assigned"))
             .ToList();
         foreach (var need in expiredNeeds)
