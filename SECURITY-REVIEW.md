@@ -2,10 +2,11 @@
 
 ## Testinformasjon
 
-- **Gjennomført:** 5. november 2026
-- **Utført av:** AI-assistent using Copilot SDK in VS Code
-- **Testmetode:** Statisk gjennomgang av kildekode, konfigurasjon og
-  Docker-oppsett. Det er ikke gjennomført en full dynamisk penetrasjonstest.
+- **Sist oppdatert:** 29. november 2026
+- **Utført av:** AI-assistent using Copilot SDK in Riderq
+- **Testmetode:** Statisk gjennomgang av kildekode, konfigurasjon, Docker-oppsett
+  og relevant Git-historikk. Det er ikke gjennomført en full dynamisk
+  penetrasjonstest.
 - **Prompt:** «Act as a Senior Application Security Engineer reviewing an
   ASP.NET Core MVC application. Analyze the codebase for security
   vulnerabilities, configuration flaws, and bad practices. Categorize
@@ -53,10 +54,11 @@ men må ikke tolkes som produksjonskonfigurasjon:
   `appsettings.Development.json` er greit for lokal testing, men skal ikke
   følge med i en produksjonsdeploy.
 - MariaDB-porten er publisert til vertsmaskinen for lokale verktøy som
-  DBeaver. Det er akseptabelt når maskinen er betrodd og brannmuren ikke
-  eksponerer tjenesten.
-- Root-passordet i compose-oppsettet kan brukes i en lokal, ikke-delt demo.
-  Det er likevel et produksjonsproblem som må håndteres før ekstern drift.
+  DBeaver. Det er kun akseptabelt på en betrodd, isolert utviklermaskin; den
+  nåværende bindingen er ikke begrenset til localhost.
+- Root-passordet i compose-oppsettet kan brukes i en isolert lokal demo, men
+  kombinasjonen av kjent passord, root-bruker for appen og publisert port må
+  endres før delt eller ekstern drift.
 - Tofaktorsteget er en demosimulering der koden vises i nettleseren. Det kan
   brukes for undervisning og lokal testing, men er ikke reell 2FA.
 
@@ -64,18 +66,21 @@ men må ikke tolkes som produksjonskonfigurasjon:
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
-| 1 | 🟠 HIGH | [.env](.env#L1) | 1 | En Geoapify API-nøkkel er commitet i en tracked `.env`-fil. Nøkkelen kan misbrukes og må roteres. | 10/10 |
-| 2 | 🟠 HIGH | [Controllers/RegisterController.cs](Controllers/RegisterController.cs#L46-L49) | 46-49 | Uautentiserte brukere kan velge privilegerte roller når miljøet er Development. Compose setter dette miljøet eksplisitt. | 10/10 |
-| 3 | 🟠 HIGH | [Controllers/AuthController.cs](Controllers/AuthController.cs#L89-L94), [Controllers/AuthController.cs](Controllers/AuthController.cs#L138-L141) | 89-94, 138-141 | Engangskoden sendes til og beholdes i login-viewet. Dermed gir 2FA ingen uavhengig faktor i produksjon. | 10/10 |
-| 4 | 🟠 HIGH | [docker-compose.yml](docker-compose.yml#L8-L14), [docker-compose.yml](docker-compose.yml#L38) | 8-14, 38 | Root-passordet er hardkodet, webappen bruker root, og databaseporten publiseres på alle hostens interfaces. | 9/10 |
+| 1 | 🟡 MEDIUM | Historisk `.env` (commit `ac59d3a`; slettet i `8cee4e2`) | 1 i historisk versjon | En Geoapify-lignende API-nøkkel finnes i Git-historikken. Det er ikke bekreftet om nøkkelen fortsatt er gyldig; behandle den som eksponert og roter den. | 9/10 |
+| 2 | 🟠 HIGH | [Controllers/RegisterController.cs](Controllers/RegisterController.cs#L32-L50), [docker-compose.yml](docker-compose.yml#L31-L34) | 32-50; 31-34 | Anonym registrering tillater `PublicActor` i Development. Compose setter Development og eksponerer webappen, slik at en tilgjengelig instans lar uvedkommende registrere seg med privilegert rolle. | 9/10 |
+| 3 | 🟠 HIGH | [Controllers/AuthController.cs](Controllers/AuthController.cs#L91-L95), [Controllers/AuthController.cs](Controllers/AuthController.cs#L139-L144), [Views/Auth/TwoFactor.cshtml](Views/Auth/TwoFactor.cshtml#L23-L35) | 91-95, 139-144; 23-35 | Demo-engangskoden sendes tilbake til samme nettleser og vises i siden. Den gir dermed ikke en uavhengig andre faktor. | 10/10 |
+| 4 | 🟠 HIGH | [docker-compose.yml](docker-compose.yml#L8-L14), [docker-compose.yml](docker-compose.yml#L38) | 8-14, 38 | Root-passordet er hardkodet, webappen bruker root, og databaseporten publiseres uten localhost-begrensning. | 9/10 |
+| 5 | 🟠 HIGH | [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L20-L39), [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L80-L96), [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L103-L171), [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L176-L259) | 20-39, 80-96, 103-171, 176-259 | Rapporthandlingene krever `PublicActor`, men avgrenser ikke data til brukerens organisasjon. Regionfilteret er valgfritt og er ikke tilgangskontroll; rapporter kan vise data, kontaktinformasjon og hendelseskoordinater på tvers av organisasjoner. | 8/10 |
+| 6 | 🟡 MEDIUM | [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L43-L59), [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L116-L137), [Controllers/ReportsController.cs](Controllers/ReportsController.cs#L189-L208) | 43-59, 116-137, 189-208 | CSV-feltene quotes og anførselstegn escapes, men formel-prefikser i brukerinnhold nøytraliseres ikke. Regneark kan tolke slike celler som formler når eksporten åpnes. | 8/10 |
 
 ### 1. Flytt og roter API-nøkkelen
 
-Fjern nøkkelen fra repository-historikken, roter den hos Geoapify, og bruk
-deployment secrets:
+`.env` er slettet i nåværende versjon, men hemmeligheten finnes fortsatt i
+historikken. Roter eller tilbakekall nøkkelen hos leverandøren og bruk en ny
+nøkkel fra deployment secrets:
 
 ```powershell
-git rm --cached .env
+git log --all -- .env
 ```
 
 ```yaml
@@ -84,8 +89,9 @@ environment:
   Geoapify__ApiKey: ${GEOAPIFY_API_KEY}
 ```
 
-Legg `.env` i `.gitignore`, og sørg for at den faktiske nøkkelen ikke finnes i
-git-historikken etter rotasjon.
+Ikke legg den nye verdien i Git. Historieomskriving kan vurderes for å fjerne
+den gamle verdien, men erstatter ikke rotasjon: behandle den gamle nøkkelen
+som kompromittert.
 
 ### 2. Ikke tillat offentlig oppretting av privilegerte roller
 
@@ -102,7 +108,8 @@ if (model.Role != IdentityUserRole.CivilianProvider)
 ```
 
 I tillegg bør privilegerte kontoer opprettes via en egen autorisert handling
-med eksplisitt rolle- og organisasjonskontroll.
+med eksplisitt rolle- og organisasjonskontroll. Ikke baser denne kontrollen
+bare på at produksjon ikke bruker `Development`.
 
 ### 3. Ikke vis engangskoden i login-responsen
 
@@ -139,6 +146,55 @@ ports:
 Connection string skal bruke `resq_app`, ikke `root`. Før ekstern drift må
 webapplikasjonen også kjøre med `ASPNETCORE_ENVIRONMENT=Production`, HTTPS og
 sikre produksjonssecrets.
+
+### 5. Avgrens rapporter til riktig organisasjon
+
+Utled organisasjonstilhørighet fra den autentiserte brukeren på serversiden,
+og håndhev tilgangsregelen i hver rapportspørring før data materialiseres
+eller eksporteres. Valider også at et eventuelt regionfilter er innenfor
+brukerens tilgang. For eksempel kan behov avgrenses med organisasjonens
+aktør-ID-er:
+
+```csharp
+var organizationId = _db.GetOrganizationId(User.GetUserId());
+if (organizationId is null)
+{
+    return Forbid();
+}
+
+var organizationActorIds = _db.GetOrganizationMemberIds(organizationId);
+var needs = await _db.Needs
+    .Where(need => organizationActorIds.Contains(need.PublicActorId))
+    .ToListAsync();
+```
+
+Bruk den tilhørende, eksplisitte delingsregelen for ressurser og hendelser;
+ikke anta at alle rader skal være synlige for alle Public Actors.
+
+### 6. Nøytraliser regnearkformler i CSV
+
+CSV-escaping av anførselstegn hindrer ikke at regneark tolker celleverdier som
+formler. Nøytraliser verdier med `=`, `+`, `-` eller `@` som første tegn etter
+whitespace/kontrolltegn før de quotes:
+
+```csharp
+static string Csv(string? value)
+{
+    var cell = value ?? string.Empty;
+    var firstMeaningfulCharacter = cell.FirstOrDefault(
+        character => !char.IsWhiteSpace(character) && !char.IsControl(character));
+
+    if (firstMeaningfulCharacter is '=' or '+' or '-' or '@')
+    {
+        cell = "'" + cell;
+    }
+
+    return "\"" + cell.Replace("\"", "\"\"") + "\"";
+}
+```
+
+Bruk samme håndtering i alle CSV-eksportene, og test verdier som begynner med
+formeltegn både direkte og etter innledende whitespace.
 
 ### Kontroller uten identifisert kritisk funn
 
