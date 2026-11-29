@@ -163,13 +163,13 @@
                             <div class="summary-label">RESSURSER TILKNYTTET BEHOVET</div>
                             @foreach (var match in needMatches)
                             {
-                                var matchStatusText = match.Status == "accepted"
+                                var matchStatusText = match.Status == MatchStatus.Accepted
                                     ? "Tildelt"
                                     : "Vurderes";
-                                var matchStatusClass = match.Status == "accepted"
+                                var matchStatusClass = match.Status == MatchStatus.Accepted
                                     ? "status-assigned"
                                     : "status-under-review";
-                                var matchStatusIcon = match.Status == "accepted"
+                                var matchStatusIcon = match.Status == MatchStatus.Accepted
                                     ? "bi-check-circle-fill"
                                     : "bi-hourglass-split";
 
@@ -195,7 +195,7 @@
                         @if (need.PublicActorId == currentUserId)
                         {
                             <div class="dashboard-card-actions">
-                                @if (need.Status == "assigned")
+                                @if (need.Status == NeedStatus.Assigned)
                                 {
                                     <form asp-controller="PublicActor" asp-action="ResolveNeed"
                                           asp-route-id="@need.Id" method="post">

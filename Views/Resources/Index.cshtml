@@ -4,24 +4,24 @@
     ViewData["Title"] = "Ressurser";
     string StatusClass(string? statusValue) => statusValue switch
     {
-        "accepted" or "assigned" => "status-assigned",
-        "proposed" or "under_review" => "status-under-review",
-        "declined" or "rejected" => "status-rejected",
-        "completed" or "resolved" => "status-completed",
-        "available" => "status-available",
-        "unavailable" or "withdrawn" => "status-unavailable",
-        "new" => "status-new",
+        MatchStatus.Accepted or NeedStatus.Assigned => "status-assigned",
+        MatchStatus.Proposed or NeedStatus.UnderReview => "status-under-review",
+        MatchStatus.Declined or NeedStatus.Rejected => "status-rejected",
+        MatchStatus.Completed or NeedStatus.Resolved => "status-completed",
+        ResourceStatus.Available => "status-available",
+        ResourceStatus.Unavailable => "status-unavailable",
+        NeedStatus.New => "status-new",
         _ => ""
     };
     string StatusIcon(string? statusValue) => statusValue switch
     {
-        "accepted" or "assigned" => "bi-check-circle-fill",
-        "proposed" or "under_review" => "bi-hourglass-split",
-        "declined" or "rejected" => "bi-x-circle-fill",
-        "completed" or "resolved" => "bi-check2-all",
-        "available" => "bi-box-seam",
-        "unavailable" or "withdrawn" => "bi-box-seam",
-        "new" => "bi-circle",
+        MatchStatus.Accepted or NeedStatus.Assigned => "bi-check-circle-fill",
+        MatchStatus.Proposed or NeedStatus.UnderReview => "bi-hourglass-split",
+        MatchStatus.Declined or NeedStatus.Rejected => "bi-x-circle-fill",
+        MatchStatus.Completed or NeedStatus.Resolved => "bi-check2-all",
+        ResourceStatus.Available => "bi-box-seam",
+        ResourceStatus.Unavailable or ResourceStatus.Withdrawn => "bi-box-seam",
+        NeedStatus.New => "bi-circle",
         _ => "bi-info-circle"
     };
     var categories = ViewBag.Categories as List<H_st_2026_Gruppe_1.Models.Category> ?? new();
@@ -135,7 +135,7 @@
                 var resourceMatches = Model.MatchStatuses
                     .Where(match => match.ResourceId == resource.Id)
                     .ToList();
-                var isWithdrawn = resource.Status == "withdrawn";
+                var isWithdrawn = resource.Status == ResourceStatus.Withdrawn;
 
                 <article class="dashboard-card resource-card @(isWithdrawn ? "resource-card--withdrawn" : "")"
                          data-latitude="@resource.Latitude"
@@ -191,7 +191,7 @@
                         <div class="resource-assigned-matches">
                             @foreach (var match in resourceMatches)
                             {
-                                if (match.Status == "proposed")
+                                if (match.Status == MatchStatus.Proposed)
                                 {
                                     <div class="resource-assigned-match">
                                         <span>
@@ -213,11 +213,11 @@
                                                 <input type="hidden" name="resourceId" value="@resource.Id" />
                                                 <input type="hidden" name="needId" value="@match.NeedId" />
                                                 <div class="match-status-buttons">
-                                                    <button type="submit" name="answer" value="accepted"
+                                                    <button type="submit" name="answer" value="@MatchStatus.Accepted"
                                                             class="btn btn-sm match-action match-action-accepted">
                                                         <i class="bi bi-check2" aria-hidden="true"></i> Godta
                                                     </button>
-                                                    <button type="submit" name="answer" value="declined"
+                                                    <button type="submit" name="answer" value="@MatchStatus.Declined"
                                                             class="btn btn-sm match-action match-action-declined">
                                                         <i class="bi bi-x-lg" aria-hidden="true"></i> Avslå
                                                     </button>

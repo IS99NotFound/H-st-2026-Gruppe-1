@@ -63,7 +63,7 @@ namespace H_st_2026_Gruppe_1.Models
         [Range(-180.0, 180.0, ErrorMessage = "Ugyldig lengdegrad.")]
         public double Longitude { get; set; }
 
-        public string Status { get; set; } = "new";
+        public string Status { get; set; } = NeedStatus.New;
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

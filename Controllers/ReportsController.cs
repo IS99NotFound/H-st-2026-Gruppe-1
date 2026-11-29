@@ -248,14 +248,14 @@ public class ReportsController : Controller
         var needs = _db.Needs.AsNoTracking().Where(n => regionId == null || n.RegionId == regionId);
 
         var totalIncidents = await incidents.CountAsync();
-        var activeIncidents = await incidents.CountAsync(i => i.Status == "active");
-        var resolvedIncidents = await incidents.CountAsync(i => i.Status == "resolved");
+        var activeIncidents = await incidents.CountAsync(i => i.Status == IncidentStatus.Active);
+        var resolvedIncidents = await incidents.CountAsync(i => i.Status == IncidentStatus.Resolved);
         var totalResources = await resources.CountAsync();
-        var availableResources = await resources.CountAsync(r => r.Status == "available");
+        var availableResources = await resources.CountAsync(r => r.Status == ResourceStatus.Available);
 
         var totalNeeds = await needs.CountAsync();
         var unansweredNeeds = await needs
-            .Where(n => n.Status != "resolved" && n.Status != "cancelled")
+            .Where(n => !NeedStatus.Closed.Contains(n.Status))
             .CountAsync();
 
         return new ReportsIndexViewModel

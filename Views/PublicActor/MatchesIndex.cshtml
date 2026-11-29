@@ -129,16 +129,16 @@
                     {
                         var statusClass = match.MatchStatus switch
                         {
-                            "accepted" => "status-assigned",
-                            "proposed" => "status-under-review",
-                            "declined" => "status-rejected",
+                            MatchStatus.Accepted => "status-assigned",
+                            MatchStatus.Proposed => "status-under-review",
+                            MatchStatus.Declined => "status-rejected",
                             _ => "status-available"
                         };
                         var statusText = match.MatchStatus switch
                         {
-                            "accepted" => "Tildelt",
-                            "proposed" => "Sendt til leverandør",
-                            "declined" => "Avslått",
+                            MatchStatus.Accepted => "Tildelt",
+                            MatchStatus.Proposed => "Sendt til leverandør",
+                            MatchStatus.Declined => "Avslått",
                             _ => "Tilgjengelig"
                         };
 
@@ -213,16 +213,16 @@
                                         placeholder="Skriv en kommentar">@match.Comment</textarea>
                                 
                                 <div class="match-status-buttons">
-                                    @if (match.MatchStatus is "proposed" or "accepted")
+                                    @if (match.MatchStatus is MatchStatus.Proposed or MatchStatus.Accepted)
                                     {
-                                        <button type="submit" name="newStatus" value="declined"
+                                        <button type="submit" name="newStatus" value="@MatchStatus.Declined"
                                                 class="btn btn-sm match-action match-action-declined">
                                             <i class="bi bi-x-lg" aria-hidden="true"></i> Trekk tilbake
                                         </button>
                                     }
                                     else
                                     {
-                                        <button type="submit" name="newStatus" value="proposed"
+                                        <button type="submit" name="newStatus" value="@MatchStatus.Proposed"
                                                 class="btn btn-sm match-action match-action-proposed">
                                             <i class="bi bi-send" aria-hidden="true"></i> Send forslag
                                         </button>

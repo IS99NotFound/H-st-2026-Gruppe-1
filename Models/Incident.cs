@@ -10,8 +10,7 @@ public class Incident
         public string NormalizedTitle { get; set; } = "";
         public string IncidentType { get; set; } = "Other";
         public string? Description { get; set; }
-        // Status is "active" or "resolved".
-        public string Status { get; set; } = "active";
+        public string Status { get; set; } = IncidentStatus.Active;
         public decimal Latitude { get; set; }
         public decimal Longitude { get; set; }
         public DateTime CreatedAt { get; set; }
