@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace H_st_2026_Gruppe_1.Controllers;
 
+// Reports for public actors, shown as a page or downloaded as CSV or JSON.
 public class ReportsController : Controller
 {
     private readonly AppDbContext _db;
@@ -17,6 +18,7 @@ public class ReportsController : Controller
         _db = db;
     }
 
+    // Overview with key numbers, for all regions or one region.
     [HttpGet]
     [Authorize(Roles = "PublicActor")]
     public async Task<IActionResult> Index(int? regionId = null)
@@ -34,6 +36,7 @@ public class ReportsController : Controller
         return View(GetResourceReportRows(regionId));
     }
 
+    // CSV with semicolons. The BOM makes Excel show æ, ø and å correctly.
     [HttpGet]
     [Authorize(Roles = "PublicActor")]
     public IActionResult Resources(int? regionId = null)
@@ -77,6 +80,7 @@ public class ReportsController : Controller
         return File(Encoding.UTF8.GetBytes(json), "application/json; charset=utf-8", "Ressurser.json");
     }
 
+    // Rows used by the resource page, CSV and JSON.
     private List<ResourceReportRow> GetResourceReportRows(int? regionId = null)
     {
         return _db.Resources
@@ -151,6 +155,7 @@ public class ReportsController : Controller
         return File(Encoding.UTF8.GetBytes(json), "application/json; charset=utf-8", "Behov.json");
     }
     
+    // Rows used by the need page, CSV and JSON.
     private List<NeedReportViewModel> GetNeedsReportRows(int? regionId = null)
     {
         return _db.Needs
@@ -222,6 +227,7 @@ public class ReportsController : Controller
         return File(Encoding.UTF8.GetBytes(json), "application/json; charset=utf-8", "Hendelser.json");
     }
 
+    // Joins incidents with regions to get the county name.
     private List<IncidentReportRow> GetIncidentReportRows(int? regionId = null)
     {
         return (
@@ -241,6 +247,7 @@ public class ReportsController : Controller
             .ToList();
     }
 
+    // Counts the numbers in the database instead of loading all rows.
     private async Task<ReportsIndexViewModel> GetReportDataAsync(int? regionId)
     {
         var incidents = _db.Incidents.AsNoTracking().Where(i => regionId == null || i.RegionId == regionId);

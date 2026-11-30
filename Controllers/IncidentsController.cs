@@ -8,6 +8,7 @@ using System.Security.Claims;
 
 namespace H_st_2026_Gruppe_1.Controllers;
 
+// Lists incidents. Public actors can also create and manage them.
 public class IncidentsController : Controller
 {
     private readonly AppDbContext _db;
@@ -36,6 +37,7 @@ public class IncidentsController : Controller
                 actor.OrganizationId == organizationId.Value);
     }
     
+    // Shows the filtered list. With an id, the edit form is opened for that incident.
     [HttpGet]
     public IActionResult Index(
         string? search,
@@ -67,6 +69,7 @@ public class IncidentsController : Controller
         });
     }
 
+    // Saves a new incident. The county is found from the map position.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -125,6 +128,7 @@ public class IncidentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Only users in the same organization as the creator can edit.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -185,6 +189,7 @@ public class IncidentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Resolved incidents are kept, only the status changes.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -207,6 +212,7 @@ public class IncidentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Sets a resolved incident back to active.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -230,6 +236,7 @@ public class IncidentsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    // Adds the chosen filters to the query. Active incidents are listed first.
     private List<Incident> GetIncidents(
         string? search = null,
         string? status = null,

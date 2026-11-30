@@ -91,7 +91,7 @@ public class AuthController : Controller
         return View("TwoFactor", new TwoFactorViewModel
         {
             PendingId = pendingId,
-            DemoCode = code // Fjern eller kommenter ut denne i ekte produksjon
+            DemoCode = code // Simulert 2FA: koden vises på skjermen i demoen
         });
     }
 
@@ -138,9 +138,8 @@ public class AuthController : Controller
 
         if (!codeMatches)
         {
-            _memoryCache.Set(model.PendingId, pending); // Oppdater forsøk
             ModelState.AddModelError(nameof(model.Code), "Feil kode. Prøv igjen.");
-            model.DemoCode = pending.Code; // Behold demo-koden på skjermen slik du planla!
+            model.DemoCode = pending.Code;
             return View("TwoFactor", model);
         }
 
