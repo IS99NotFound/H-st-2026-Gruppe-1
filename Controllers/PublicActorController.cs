@@ -563,7 +563,7 @@ public class PublicActorController : Controller
             _db.MatchRecords.Add(record);
         }
 
-        record.PublicActorId = need.PublicActorId;
+        record.PublicActorId = User.GetUserId()!.Value;
         record.Status = newStatus;
         record.Comment = comment;
         record.MatchDate = DateTime.Now;

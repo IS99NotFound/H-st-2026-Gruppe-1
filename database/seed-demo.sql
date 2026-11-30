@@ -141,7 +141,7 @@ INSERT INTO ResourceNeed
      'Det trengs et kjøretøy for å flytte utstyr og forsyninger mellom lokale innsatspunkter.', 1,
      50, 'planned', 'new', 'hv07@demo.local', '+47 37 00 07 07',
      'Kristiansand', 58.159900, 8.018200),
-    (5, 4, 6, 9, 3, 'Mobilt sambandspunkt',
+    (5, 4, 6, 9, 8, 'Mobilt sambandspunkt',
      'Det trengs et mobilt sambandspunkt for å opprettholde kommunikasjon mellom innsatslagene langs Jærkysten.', 1,
      35, 'critical', 'new', 'hv08@demo.local', '+47 51 00 08 08',
      'Bryne', 58.735000, 5.648000),
@@ -197,7 +197,7 @@ INSERT INTO Resource
      'Firehjulstrukket kjøretøy med tilhenger for transport av utstyr og nødforsyninger.', 1,
      '2026-11-02 09:00:00', NULL, 'available', 'person2@demo.local', '+47 900 10 102',
      'Arendal', 58.461500, 8.772500, '2026-11-02 09:00:00'),
-    (5, 2, 8, 9, 'Beltevogn for krevende terreng',
+    (5, 2, 1, 9, 'Beltevogn for krevende terreng',
      'Robust beltevogn med vinsj og lysutstyr for transport i flom- og vindutsatte områder.', 1,
      '2026-11-05 08:00:00', NULL, 'available', 'person1@demo.local', '+47 900 10 101',
      'Bryne', 58.735000, 5.648000, '2026-11-05 08:00:00'),
@@ -265,7 +265,7 @@ INSERT INTO Resource
     (26, 27, 10, 14, 'Grendehus', 'Grendehus med plass til 40 personer og kjøkken.', 1,
      '2026-09-05 16:00:00', NULL, 'available', 'brunhild@demo.local', '+47 900 30 027',
      'Tromsø', 69.650000, 18.960000, '2026-09-05 16:00:00'),
-    (27, 28, 13, 13, 'Drone med varmekamera', 'Drone med varmekamera og erfaren operatør.', 1,
+    (27, 28, 2, 13, 'Drone med varmekamera', 'Drone med varmekamera og erfaren operatør.', 1,
      '2026-10-12 11:00:00', NULL, 'available', 'pal@demo.local', '+47 900 30 028',
      'Bodø', 67.280400, 14.404900, '2026-10-12 11:00:00');
 
