@@ -112,7 +112,7 @@ public class IncidentsController : Controller
             Description = string.IsNullOrWhiteSpace(createModel.Description)
                 ? null
                 : createModel.Description.Trim(),
-            Status = "active",
+            Status = IncidentStatus.Active,
             Latitude = createModel.Latitude!.Value,
             Longitude = createModel.Longitude!.Value,
             CreatedAt = DateTime.Now
@@ -200,7 +200,7 @@ public class IncidentsController : Controller
             return Forbid();
         }
 
-        incident.Status = "resolved";
+        incident.Status = IncidentStatus.Resolved;
         _db.SaveChanges();
 
         TempData["IncidentUpdated"] = "Hendelsen er markert som løst.";
@@ -223,7 +223,7 @@ public class IncidentsController : Controller
             return Forbid();
         }
 
-        incident.Status = "active";
+        incident.Status = IncidentStatus.Active;
         _db.SaveChanges();
 
         TempData["IncidentUpdated"] = "Hendelsen er aktivert på nytt.";
@@ -266,7 +266,7 @@ public class IncidentsController : Controller
         }
 
         return incidents
-            .OrderBy(incident => incident.Status == "resolved" ? 1 : 0)
+            .OrderBy(incident => incident.Status == IncidentStatus.Resolved ? 1 : 0)
             .ThenByDescending(incident => incident.CreatedAt)
             .ToList();
     }

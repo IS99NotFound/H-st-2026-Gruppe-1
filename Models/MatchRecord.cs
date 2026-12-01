@@ -8,7 +8,7 @@ public class MatchRecord
     public int ResourceId { get; set; }
     public int PublicActorId { get; set; }
     public int Quantity { get; set; } = 1;
-    public string Status { get; set; } = "proposed";
+    public string Status { get; set; } = MatchStatus.Proposed;
     public string? Comment { get; set; }
     public DateTime MatchDate { get; set; }
 }

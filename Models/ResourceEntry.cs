@@ -45,7 +45,7 @@ public class ResourceEntry : IValidatableObject
 	public string LocationName { get; set; } = "";
 
 	public DateTime RegisteredAt { get; set; }
-	public string Status { get; set; } = "available";
+	public string Status { get; set; } = ResourceStatus.Available;
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{
