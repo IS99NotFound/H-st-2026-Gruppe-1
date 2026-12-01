@@ -13,7 +13,7 @@ Webapplikasjonen er en ASP.NET Core MVC-applikasjon som kjøres i en Docker-cont
 - .NET 10 SDK (net10.0)
 - Maskinen må ha tilgang til internett første gang prosjektet bygges, fordi Docker
     henter .NET-images og NuGet-pakker.
-- Nettleseren må ha i tillegg ha internettilgang for å laste data fra blant annet Leaflet, OpenStreetMapn Overpass API og Nominatim.
+- Nettleseren må i tillegg ha internettilgang for å laste data fra blant annet Leaflet, OpenStreetMap, Overpass API og Nominatim.
 
 ### Starte applikasjonen
 
@@ -193,7 +193,7 @@ Ressurser og behov slettes ikke fra databasen. En slettet ressurs får status `w
 
 ## Responsivt design
 
-Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises en oversikt over alle objekter i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen flyttes til bunnen av skjermen og oversikten over objekter havner på bunnen av skjermen i komprimert form. Skjemaer er designet slik at de skal dukke opp i en pop-up over resten av skjermen, noe som sørger for at brukererfaringen blir mer lik uavhengig av skjermstørrelse.
+Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises en oversikt over alle objekter i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen blir endret til ikoner og oversikten over objekter havner på bunnen av skjermen i komprimert form. Skjemaer er designet slik at de skal dukke opp i en pop-up over resten av skjermen, noe som sørger for at brukererfaringen blir mer lik uavhengig av skjermstørrelse.
 
 Det responsive oppsettet er laget med CSS media queries og fleksible høyder og bredder. Vi har også beholdt koblingen mellom kartet og objektregistreringen, slik at et valgt punkt i kartet fyller inn koordinater i skjemaet.  På denne måten kan brukeren registrere ressurser uavhengig av hvilken skjermstørrelse som brukes (MDN, u.d.).
 
@@ -273,7 +273,7 @@ Alle sidene med unntak av innlogging, registrering og gjestekart, krever innlogg
 
 ## Brukerregistrering, innlogging og sikkerhet
 
-ResQ har to gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. MVC-handlinger krever innlogging som standard. Login, registrering og gjestesiden er åpne uten innlogging, mens utvalgte handlinger krever en bestemt rolle.
+ResQ har gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. MVC-handlinger krever innlogging som standard. Login, registrering og gjestesiden er åpne uten innlogging, mens utvalgte handlinger krever en bestemt rolle.
 
 Registrering oppretter en bruker gjennom ASP.NET Core Identity, som lagrer passordet som en hash. Appen oppretter også en profil for rollen og sender brukeren tilbake til login; registrering logger ikke inn brukeren automatisk. Ved innlogging kontrolleres passordet før et sekssifret kodesteg. Koden lagres i minnet i opptil fem minutter og kan prøves tre ganger. Den vises i samme nettleser, så dette er en demo av et ekstra steg – ikke reell tofaktorautentisering. Godkjent innlogging oppretter en `HttpOnly`-cookie med bruker- og rolleopplysninger. `PublicActor` sendes til sitt dashboard, mens `CivilianProvider` sendes til Home-siden.
 
