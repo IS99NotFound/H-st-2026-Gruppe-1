@@ -25,7 +25,7 @@ Med docker kjørende og repository nedlastet er du klar for å kjøre applikasjo
    ```
 
 2. Debug applikasjonen i din IDE, eller ved å kjøre følgende i terminal:
-       ```bash
+    ```bash
    dotnet run --launch-profile http
    ```
 
