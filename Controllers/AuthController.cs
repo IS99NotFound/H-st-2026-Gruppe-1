@@ -48,11 +48,11 @@ public class AuthController : Controller
             return View(model);
         }
 
-        // 1. Søk etter bruker i databasen
+        // 1. Find the user in the database
         var user = await _userManager.FindByNameAsync(model.UserName);
         
-        // 2. Sjekk lockout og passord (Bruker samme generiske feilmelding for å unngå brukernavn-enumeration)
-        // Feil passord telles, og kontoen låses etter MaxFailedAccessAttempts (se Program.cs)
+        // 2. Check lockout and password (the same general error message, so nobody can find out which usernames exist)
+        // Wrong passwords are counted, and the account is locked after MaxFailedAccessAttempts (see Program.cs)
         if (user == null || await _userManager.IsLockedOutAsync(user))
         {
             ModelState.AddModelError(string.Empty, "Ugyldig brukernavn eller passord.");
@@ -68,11 +68,11 @@ public class AuthController : Controller
 
         await _userManager.ResetAccessFailedCountAsync(user);
 
-        // 3. Generer 6-sifret tofakto-kode (simulert SMS)
+        // 3. Create a 6 digit two-factor code (simulated SMS)
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
         var pendingId = Guid.NewGuid().ToString();
 
-        // 4. Lagre i IMemoryCache (Utløper etter 5 minutter, maks 3 forsøk logikk kan styres her)
+        // 4. Save in IMemoryCache (expires after 5 minutes, and also keeps track of the number of attempts)
         var cacheEntryOptions = new MemoryCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5) 
@@ -87,11 +87,11 @@ public class AuthController : Controller
 
         _memoryCache.Set(pendingId, pendingData, cacheEntryOptions);
 
-        // 5. Send til TwoFactor-visning (DemoCode viser koden for enklere testing)
+        // 5. Show the TwoFactor view (DemoCode shows the code to make testing easier)
         return View("TwoFactor", new TwoFactorViewModel
         {
             PendingId = pendingId,
-            DemoCode = code // Simulert 2FA: koden vises på skjermen i demoen
+            DemoCode = code // Simulated 2FA: the code is shown on the screen in the demo
         });
     }
 
@@ -113,14 +113,14 @@ public class AuthController : Controller
             return RedirectToAction(nameof(Login));
         }
 
-        // Hent fra cache
+        // Get from the cache
         if (!_memoryCache.TryGetValue(model.PendingId, out PendingTwoFactorData? pending) || pending == null)
         {
             TempData["LoginError"] = "Tofaktorkoden har utløpt. Logg inn på nytt.";
             return RedirectToAction(nameof(Login));
         }
 
-        // Sjekk antall forsøk (maks 3)
+        // Check the number of attempts (max 3)
         pending.Attempts++;
         if (pending.Attempts > 3)
         {
@@ -129,7 +129,7 @@ public class AuthController : Controller
             return RedirectToAction(nameof(Login));
         }
 
-        // Valider koden sikkert mot tidsangrep (FixedTimeEquals)
+        // Check the code in a way that is safe against timing attacks (FixedTimeEquals)
         var codeBytesProvided = System.Text.Encoding.UTF8.GetBytes(model.Code);
         var codeBytesExpected = System.Text.Encoding.UTF8.GetBytes(pending.Code);
         var codeMatches = CryptographicOperations.FixedTimeEquals(
@@ -143,17 +143,17 @@ public class AuthController : Controller
             return View("TwoFactor", model);
         }
 
-        // Fjern koden fra cachen slik at den kun kan brukes én gang
+        // Remove the code from the cache, so it can only be used once
         _memoryCache.Remove(model.PendingId);
 
-        // Hent brukeren fra databasen basert på ID lagret i cachen
+        // Get the user from the database, based on the ID saved in the cache
         var user = await _userManager.FindByIdAsync(pending.UserId.ToString());
         if (user == null)
         {
             return RedirectToAction(nameof(Login));
         }
 
-        // Bygg sikre claims fra databasen
+        // Build the claims from the database
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
@@ -166,7 +166,7 @@ public class AuthController : Controller
         var properties = new AuthenticationProperties
         {
             IsPersistent = true,
-            ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) // Sikrere levetid enn 365 dager
+            ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) // Shorter and safer lifetime than 365 days
         };
 
         await HttpContext.SignInAsync(
@@ -192,7 +192,7 @@ public class AuthController : Controller
     }
 }
 
-// Hjelpeklasse for cachen
+// Helper class for the cache
 public class PendingTwoFactorData
 {
     public int UserId { get; set; }

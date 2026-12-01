@@ -3269,7 +3269,7 @@ html[data-theme="light"] .registration-modal .btn-close {
     }
 }
 
-/* Oransje markør for tildelte/utilgjengelige ressurser. */
+/* Orange marker for assigned or unavailable resources. */
 .feed-color-badge--unavailable-resource { color: #6b7280; }
 
 .map-color-dot--unavailable-resource,

@@ -99,7 +99,7 @@ public class ResourcesController : Controller
         {
             var today = DateTime.Now;
 
-            // Tildelte matcher, og forespørsler (proposed) på behov som fortsatt er åpne
+            // Assigned matches, and requests (proposed) on needs that are still open
             matchStatus = (from match in _db.MatchRecords
                 join need in _db.Needs on match.NeedId equals need.Id
                 where resourceIds.Contains(match.ResourceId)

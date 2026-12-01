@@ -72,6 +72,7 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/map-base.js" asp-append-version="true"></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.publicActorResources = @Html.Raw(ViewBag.ResourceMarkersJson ?? "[]");
         window.resqRegistration.initializeDateTimeFields('needForm', [
             { dateId: 'requiredFromDate', timeId: 'requiredFromTime', valueId: 'requiredFromValue' },
@@ -84,6 +85,7 @@
     <script src="~/js/public-actor-resource-filters.js" asp-append-version="true" defer></script>
     <script src="~/js/map-filter-button.js" asp-append-version="true" defer></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.operationalFeedItems = {
             resources: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                 ViewBag.FeedResources ?? new List<object>(),
@@ -99,7 +101,7 @@
     <script src="~/js/operational-feed.js" asp-append-version="true" defer></script>
     <script nonce="@Context.Items["CspNonce"]">
 
-        // Felles kartoppsett brukes her, mens denne siden beholder filteret for registrerte ressurser.
+        // The shared map setup is used here, while this page keeps the filter for registered resources.
         const mapSetup = window.resqMapBase.initialize({
             center: [58.16322, 8.00230],
             zoom: 13
@@ -151,7 +153,7 @@
                 registrationLinks(event.latlng);
             }
         });
-        // A-B legges til før Layers for å få ønsket rekkefølge på kartkontrollene.
+        // A-B is added before Layers to get the wanted order of the map controls.
         mapSetup.addLayersControl();
         mapSetup.addLocateControl();
         mapSetup.locateCurrentPosition();

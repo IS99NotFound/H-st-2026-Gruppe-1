@@ -27,6 +27,7 @@ public class IncidentsController : Controller
     private HashSet<int> GetEditableIncidentOwnerIds() =>
         _db.GetOrganizationMemberIds(GetCurrentOrganizationId());
 
+    // Access check: is the owner in the same organization as the logged in user?
     private bool BelongsToCurrentOrganization(int publicActorId)
     {
         var organizationId = GetCurrentOrganizationId();

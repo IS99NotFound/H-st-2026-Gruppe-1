@@ -1,4 +1,4 @@
-/* Felles farger og styling for kart, kartlag og kartkontroller. */
+/* Shared colors and styling for the map, map layers and map controls. */
 :root {
     --map-overlay: rgb(15 17 21 / 85%);
     --map-critical-need: #ef4444;
@@ -162,9 +162,9 @@
 }
 
 /*
- * Leaflet setter egne bakgrunns- og tekstfarger på kontrollene sine.
- * Disse reglene samler kartkontrollene med prosjektets tema og gjennomsiktige overlay.
- * !important trengs fordi Leaflets standardregler er mer spesifikke og ellers vinner.
+ * Leaflet sets its own background and text colors on its controls.
+ * These rules make the map controls match the project theme and the transparent overlay.
+ * !important is needed because Leaflet's default rules are more specific and would win.
  */
 .map-overlay-control,
 .map-overlay-control a,
@@ -179,22 +179,22 @@
     color: var(--feed-text) !important;
 }
 
-/* Overstyrer Leaflets standardramme, slik at alle kartkontroller følger temaet. */
+/* Overrides the default Leaflet border, so all map controls follow the theme. */
 .map-overlay-control.leaflet-control-zoom,
 .map-overlay-control.leaflet-bar,
 .map-overlay-control.layers-menu-control {
     border-color: var(--border) !important;
 }
 
-/* A-B-knappen ligger inne i en Leaflet-bar og trenger samme ramme som zoomknappene. */
+/* The A-B button is inside a Leaflet bar and needs the same border as the zoom buttons. */
 .map-overlay-control.leaflet-control-zoom a,
 .map-overlay-control .ab-button {
     border-color: var(--border) !important;
 }
 
 /*
- * Leaflet setter samme bakgrunn på hover og kan overstyre aktiv knapp.
- * Den aktive A-B-knappen skal derfor eksplisitt være blå når punktplassering er aktiv.
+ * Leaflet sets the same background on hover and can override the active button.
+ * The active A-B button must therefore be blue while points are being placed.
  */
 .map-overlay-control .ab-button.is-active,
 .map-overlay-control .ab-button.is-active:hover {
@@ -203,23 +203,23 @@
     color: #fff !important;
 }
 
-/* Leaflets utvidede layers-panel får samme skygge som de øvrige kartkontrollene. */
+/* The expanded Leaflet layers panel gets the same shadow as the other map controls. */
 .map-overlay-control.layers-menu-control.leaflet-control-layers-expanded {
     box-shadow: 0 1px 5px rgb(0 0 0 / 40%);
 }
 
 /*
- * Leaflet bruker et innebygd ikon for Layers-knappen. Det byttes her for å sikre
- * hvitt ikon i darkmode; !important trengs for å overstyre Leaflets bakgrunnsbilde.
+ * Leaflet uses a built-in icon for the Layers button. It is replaced here to get
+ * a white icon in dark mode. !important is needed to override the Leaflet background image.
  */
 html:not([data-theme="light"]) .layers-menu-control .leaflet-control-layers-toggle {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='m12 3 9 5-9 5-9-5 9-5Zm-7.5 8.6L12 15.8l7.5-4.2L21 13l-9 5-9-5 1.5-1.4Zm0 4L12 19.8l7.5-4.2L21 17l-9 5-9-5 1.5-1.4Z'/%3E%3C/svg%3E") !important;
 }
 
 /*
- * Leaflet bruker hvit bakgrunn på kontrollene som standard. Disse reglene gjør
- * zoom og Layers kompatible med darkmode/lightmode; !important sikrer at temaet
- * ikke blir overstyrt av Leaflets .leaflet-bar- og touch-regler.
+ * Leaflet uses a white background on the controls by default. These rules make
+ * zoom and Layers work with dark and light mode. !important makes sure the theme
+ * is not overridden by the .leaflet-bar and touch rules in Leaflet.
  */
 html:not([data-theme="light"]) .leaflet-control-zoom a,
 html:not([data-theme="light"]) .layers-menu-control .leaflet-control-layers-toggle,
@@ -235,14 +235,14 @@ html[data-theme="light"] .layers-menu-control.leaflet-control-layers-expanded {
     color: #000 !important;
 }
 
-/* Leaflet gjør Layers-knappen større enn zoomknappene på enkelte enheter. */
+/* On some devices, Leaflet makes the Layers button bigger than the zoom buttons. */
 .layers-menu-control .leaflet-control-layers-toggle {
     width: 30px !important;
     height: 30px !important;
     background-size: 22px 22px !important;
 }
 
-/* Beholder en litt større trykkflate på berøringsskjermer. */
+/* Keeps a slightly bigger touch area on touch screens. */
 @media (pointer: coarse) {
     .leaflet-touch .layers-menu-control .leaflet-control-layers-toggle {
         width: 34px !important;
@@ -251,7 +251,7 @@ html[data-theme="light"] .layers-menu-control.leaflet-control-layers-expanded {
     }
 }
 
-/* Leaflet legger normalt 10px mellom kontrollene; her ønskes 5px. */
+/* Leaflet normally adds 10px between the controls. Here we want 5px. */
 #map .leaflet-top .leaflet-control + .leaflet-control {
     margin-top: 5px;
 }
@@ -429,7 +429,7 @@ html[data-theme="light"] .layers-menu-control.leaflet-control-layers-expanded {
     font-size: 0.9rem;
 }
 
-/* A-B-linje og kartmarkører. */
+/* A-B line and map markers. */
 .ab-button {
     display: flex !important;
     align-items: center;
@@ -554,7 +554,7 @@ html[data-theme="light"] .layers-menu-control.leaflet-control-layers-expanded {
 .resq-cluster--incident {
     background: #ef6c00;
 }
-/* Klynge med flere typer (behov, ressurser og hendelser blandet) */
+/* Cluster with several types (needs, resources and incidents mixed) */
 .resq-cluster--mixed {
     background: #37474f;
 }

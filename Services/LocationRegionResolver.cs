@@ -31,6 +31,7 @@ public sealed class LocationRegionResolver
         double longitude,
         CancellationToken cancellationToken = default)
     {
+        // Rough check for Norway before the external service is called.
         if (latitude is < 57.5 or > 71.5 || longitude is < 4 or > 32)
         {
             return LocationRegionResult.Invalid("Lokasjonen må være i Norge.");
