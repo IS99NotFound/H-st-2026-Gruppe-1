@@ -7,18 +7,9 @@
         console.error("Kart ble ikke funnet.");
         return;
     }
-
-    const markers = L.markerClusterGroup({
-        maxClusterRadius: 50,
-        disableClusteringAtZoom: 16,
-        showCoverageOnHover: false,
-
-    iconCreateFunction: cluster => L.divIcon({
-        html: `<span>${cluster.getChildCount()}</span>`,
-        className: "resq-cluster resq-cluster--resource",
-        iconSize: [36, 36]
-    })
-}).addTo(map);
+    
+    const status = document.getElementById("survival-filter-status");
+    const markers = L.layerGroup().addTo(map);
 
     const categoryLabels = {
         hospital: "Sykehus",
@@ -26,11 +17,6 @@
         shelter: "Tilfluktsrom/bunker"
     };
 
-    const survivalMarkerImages = {
-    hospital: "/images/markers/hospital.png",
-    shelter: "/images/markers/bunker.png",
-    drinking_water: "/images/markers/drinking-water.png"
-    };
     // locations: the places we found. requestController: lets us cancel an old request.
     // moveTimer: waits until the map has stopped moving.
     let locations = [];
@@ -93,16 +79,7 @@
                     popup.appendChild(address);
                 }
 
-                const survivalIcon = L.icon({
-                    iconUrl: survivalMarkerImages[place.category],
-                    iconSize: [42, 54],
-                    iconAnchor: [21, 54],
-                    popupAnchor: [0, -48]
-                });
-                L.marker([place.latitude, place.longitude], {
-                    icon: survivalIcon
-
-            })
+                L.marker([place.latitude, place.longitude])
                 .bindPopup(popup)
                 .addTo(markers);
                 visibleCount++;
@@ -137,6 +114,7 @@
             (
                 nwr["amenity"="hospital"](${bbox});
                 nwr["amenity"="drinking_water"](${bbox});
+                nwr["amenity"="shelter"](${bbox});
                 nwr["emergency"="shelter"](${bbox});
                 nwr["emergency"="assembly_point"](${bbox});
                 nwr["military"="bunker"](${bbox});

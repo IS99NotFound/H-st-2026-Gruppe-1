@@ -123,26 +123,14 @@
                 : "unavailable-resource";
 
             //Makes map-pins
-            const markerIcon = resourceStatus === "available"
-                ? L.icon({
-                    iconUrl: "/images/markers/available-resource.png",
-                    iconSize: [42, 54],
-                    iconAnchor: [21,54],
-                    popupAnchor:[0, -48]
-                })
-                : L.divIcon({
-                    className: "resq-map-marker-icon",
-                    html: `<span class="resq-map-marker resq-map-marker--${markerClass}"></span>`,
-                    iconSize: [18, 18],
-                    iconAnchor: [9, 9]
+            const markerIcon = L.divIcon({
+                className: "resq-map-marker-icon",
+                html: `<span class="resq-map-marker resq-map-marker--${markerClass}"></span>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
             });
-<<<<<<< HEAD
-            const marker = L.marker([latitude, longitude], { icon: markerIcon });
-                
-=======
             const marker = L.marker([latitude, longitude], { icon: markerIcon, resqKind: "resource" });
 
->>>>>>> refs/remotes/origin/Prøve-Main
 
             //Creating a popup-window for resource
             const popup = document.createElement("div");

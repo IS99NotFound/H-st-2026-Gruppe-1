@@ -555,26 +555,7 @@ html[data-theme="light"] .layers-menu-control.leaflet-control-layers-expanded {
     background: #ef6c00;
 }
 
-.resq-survival-marker-icon {
-    background: transparent;
-    border: none;
-}
-
-.resq-survival-marker {
-    width: 34px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    
-    background-color: #f1f3f5;
-    border: 2px solid #64748b;
-    border-radius: 50% 50% 50% 0;
-    color: #475569;
-    font-size: 17px;
-}
 /* Cluster with several types (needs, resources and incidents mixed) */
 .resq-cluster--mixed {
     background: #37474f;
-
 }
