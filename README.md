@@ -9,34 +9,42 @@ Webapplikasjonen er en ASP.NET Core MVC-applikasjon som kjøres i en Docker-cont
 ### Forutsetninger
 
 - Docker Desktop må være installert og kjøre.
+- Lokal kopi av repository er installert.
+- .NET 10 SDK (net10.0)
 - Maskinen må ha tilgang til internett første gang prosjektet bygges, fordi Docker
     henter .NET-images og NuGet-pakker.
-- Nettleseren må ha internettilgang for å laste kartdata fra Leaflet/OpenStreetMap.
+- Nettleseren må ha i tillegg ha internettilgang for å laste data fra blant annet Leaflet, OpenStreetMapn Overpass API og Nominatim.
 
 ### Starte applikasjonen
-Siden prosjektet fortsatt er i testfasen, så kjører vi disse to kodene, dette er hver gang vi gjør endringer og ønsker å starte med ren database. Dette sletter tidligere testdata.
-Ved nye endringer, i vårt tilfelle:
+
+Med docker kjørende og repository nedlastet er du klar for å kjøre applikasjonen. Det er flere måter å starte applikasjonen på, men vi velger her å forklare hvordan å kjøre fra IDE. 
+
+1. Ha docker kjørende, og i IDE terminal skriv:
+   ```bash
+   docker compose up -d db
+   ```
+
+2. Debug applikasjonen i din IDE, eller ved å kjøre følgende i terminal:
+    ```bash
+   dotnet run --launch-profile http
+   ```
+
+Applikasjonen skal nå ha startet og være tilgjengelig i nettleser på http://localhost:5220/ hvis du kjørte kommando i terminal, eller https://localhost:7169/ hvis du trykket på debug.
+Ressurser, behov, brukere og tilhørende informasjon lagres i MariaDB-databasen din i docker. Webapplikasjonen kommuniserer med databasen for å hente og lagre data. Dataene blir bevart selv om webcontaineren starter på nytt, så lenge databasen og dataen ikke slettes.
+
+### Oppdatere etter database endringer i Github
+
+Hvis en endring pushes til databasen på github, så må en kjøre to kommandoer i terminal etter du har kjørt en pull fra repository. Disse må kjøres i sekvens:
+
+1. For å slette gammel database:
 ```bash
 docker compose down -v
 ```
 
-Til vanlig bruker man bare:
-```bash
-docker compose down
-```
-
-Deretter starter du den opp igjen:
-
+2. For å bygge databasen opp igjen:
 ```bash
 docker compose up --build
 ```
-
-Når containerne er startet, er webapplikasjonen tilgjengelig på:
-
-`http://localhost:8081`
-
-Ressurser, behov, brukere og tilhørende informasjon lagres nå permanent i MariaDB-databasen. Webapplikasjonen kommuniserer med databasen for å hente og lagre data. Dataene blir bevart selv om webcontaineren starter på nytt, så lenge databasen og dataen ikke slettes.
-
 
 ### Feilsøking
 
@@ -46,9 +54,6 @@ Se status og logger med:
 docker compose ps
 docker compose logs web
 ```
-
-Dersom port `8081` allerede er i bruk, må portmappingen i `docker-compose.yml`
-endres.
 
 
 ## MVC rammeverket og hvordan det henger sammen
@@ -61,6 +66,7 @@ ResourceEntry representerer en ressurs som registreres i systemet. Når informas
 Sammen gjør disse komponentene at webapplikasjonen får en tydelig struktur, hvor presentasjon, håndtering av forespørsler og data er delt opp i separate deler (Walther, 2022).
 
 ## Hvordan data flyter gjennom systemet (eksempel fra koden)
+
 Data flyter gjennom systemet ved at brukeren sender en forespørsel fra nettleseren til webapplikasjonen. Forespørselen mottas av en Controller, som behandler informasjon og vil da eventuelt kommunisere med databasen gjennom AppDbContext om dette er relevant. Controlleren returnerer deretter en View som presenterer resultatet for brukeren.
 
 Et eksempel på dette er når en bruker registrerer en ny ressurs. Brukeren fyller ut registreringsskjemaet på nettsiden og trykker på "Registrer ressurs". Skjemaet sender informasjonen til HomeController gjennom en POST-forespørsel til metoden RegisterResource.
@@ -71,13 +77,13 @@ Før ressursen lagres, kontrollerer systemet om informasjonen er gyldig ved hjel
 Til slutt legges ressursen inn i databasen gjennom AppDbContext ved hjelp av _db.Resources.Add(resource). Og endringer lagres med _db.SaveChanges(), da vil Entity Framework Core håndtere kommunikasjonen med MariaDB-databasen. 
 
 ## Hvordan bruker, webapplikasjon og eventuelle andre komponenter henger sammen
+
 Systemet består av en bruker som kommuniserer med webapplikasjonen gjennom en nettleser. Webapplikasjonen er utviklet med ASP.NET Core og MVC og håndterer forespørsler, data og visning. Webapplikasjonen har også mulighet til å kommunisere med andre komponenter, som karttjenesten, for å hente og lagre nødvendig informasjon. 
 
 Ressurser, behov, brukere og annen informasjon lagres i MariaDB-databasen. Webapplikasjonen bruker AppDbContext og Entity Framework Core for å hente og lagre informasjon. Databasen kjører i egen Docker-container, adskilt fra selve webapplikasjonen.
 
 Docker brukes til å pakke webapplikasjonen og dens avhengigheter inn i et isolert miljø, dette gjør at webapplikasjonen kan kjøres på samme måte på ulike maskiner og miljøer (dockerdocs, u.d.). I prosjektet bruker vi Docker Compose til å starte og administrere webapplikasjonen lokalt. ASP.NET Core-webapplikasjonen bygges ved hjelp av en Dockerfile.
 
-Slik henger komponentene sammen illustrert med et diagram:
 ### Systemarkitektur
 
 Slik henger komponentene sammen:
@@ -107,9 +113,7 @@ flowchart TD
 
     Nettleser <--> App
 
-    KartAPI  --> Leaflet["Leaflet"]
-
-    App --> KartAPI["Kart / API"]
+    App --> KartAPI["Overpass/Nominatim/Leaflet"]
 ```
 
 ## Database
@@ -189,9 +193,9 @@ Ressurser og behov slettes ikke fra databasen. En slettet ressurs får status `w
 
 ## Responsivt design
 
-Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises ressursregistreringen i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen flyttes til bunnen av skjermen og ressursregistreringen åpnes som et panel over kartet.
+Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises en oversikt over alle objekter i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen flyttes til bunnen av skjermen og oversikten over objekter havner på bunnen av skjermen i komprimert form. Skjemaer er designet slik at de skal dukke opp i en pop-up over resten av skjermen, noe som sørger for at brukererfaringen blir mer lik uavhengig av skjermstørrelse.
 
-Det responsive oppsettet er laget med CSS media queries og fleksible høyder og bredder. Når sidepanelet åpnes eller lukkes på mobil, beregnes kartets størrelse på nytt slik at kartet fortsatt vises riktig. Vi har også beholdt koblingen mellom kartet og ressursregistreringen, slik at et valgt punkt i kartet fyller inn breddegrad og lengdegrad i skjemaet. På denne måten kan brukeren registrere ressurser uavhengig av hvilken skjermstørrelse som brukes (MDN, u.d.).
+Det responsive oppsettet er laget med CSS media queries og fleksible høyder og bredder. Vi har også beholdt koblingen mellom kartet og objektregistreringen, slik at et valgt punkt i kartet fyller inn koordinater i skjemaet.  På denne måten kan brukeren registrere ressurser uavhengig av hvilken skjermstørrelse som brukes (MDN, u.d.).
 
 Navigasjonen bruker Bootstrap Icons for å gjøre knappene og sidene lettere å kjenne igjen.
 
@@ -267,8 +271,18 @@ Innlogging blir gjort med brukernavn, passord og en sekssifret 2FA kode. Koden v
 
 Alle sidene med unntak av innlogging, registrering og gjestekart, krever innlogging. Tilgang kontrolleres av serveren med roller, eierskap og organisasjon. Hvis en bruker åpner en side som krever en annen rolle, sendes de tilbake til sin egen startsiden.
 
-## Testbrukere
-Testbrukerne opprettes av database/seed-demo.sql når databasen initieres for første gang. Disse er ment for lokal testing og demonstrasjon. I tillegg inneholder database/seed-demo.sql 15 ekstra brukerkontoer. Disse er opprettet som plassholdere for eventuelle fremtidige brukere, og er ikke ment som egne testbrukere. Alle disse kontoene har passordet hv07.
+## Brukerregistrering, innlogging og sikkerhet
+
+ResQ har to gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. MVC-handlinger krever innlogging som standard. Login, registrering og gjestesiden er åpne uten innlogging, mens utvalgte handlinger krever en bestemt rolle.
+
+Registrering oppretter en bruker gjennom ASP.NET Core Identity, som lagrer passordet som en hash. Appen oppretter også en profil for rollen og sender brukeren tilbake til login; registrering logger ikke inn brukeren automatisk. Ved innlogging kontrolleres passordet før et sekssifret kodesteg. Koden lagres i minnet i opptil fem minutter og kan prøves tre ganger. Den vises i samme nettleser, så dette er en demo av et ekstra steg – ikke reell tofaktorautentisering. Godkjent innlogging oppretter en `HttpOnly`-cookie med bruker- og rolleopplysninger. `PublicActor` sendes til sitt dashboard, mens `CivilianProvider` sendes til Home-siden.
+
+POST-forespørsler valideres også med antiforgery-token. I Compose-oppsettet kjører appen i `Development`, der selvregistrering som `PublicActor` er tillatt; utenfor dette miljøet kan brukere bare registrere seg som `CivilianProvider`. 
+
+## Midlertidige demokontoer – kun lokal testing
+
+Kontoene under kommer fra `database/seed-demo.sql` og er ment for lokal testing og presentasjon, ikke som personlige kontoer eller passord som bør gjenbrukes. MariaDB starter seed-scriptet når en tom datavolum initialiseres. Fordi datavolumet er persistent, vil vanlige omstarter beholde kontoene, og endringer i seed-scriptet oppdaterer ikke en eksisterende database automatisk. Verdiene i tabellen er offentlige demoverdier, ikke hemmeligheter.
+
 | Brukernavn | Rolle | Organisasjon | Passord |
 |---|---|---|---|
 | `hv07` | Offentlig aktør | 1 | `hv07` |
@@ -277,6 +291,9 @@ Testbrukerne opprettes av database/seed-demo.sql når databasen initieres for f�
 | `person1` | Ressursleverandør | Privat person | `person1` |
 | `person2` | Ressursleverandør | Privat person | `person2` |
 
+Alle testbrukere har 2FA, kode for dette kommer opp på skjermen når du prøver å logge inn.
+
+### Enhetstester
 Disse passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke brukes for reelle kontoer eller i et produksjonsmiljø. Tabellen må oppdateres dersom det gjøres endringer i demobrukerne eller seed-dataene.
 
 ## Enhetstester
