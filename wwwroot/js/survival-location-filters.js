@@ -70,7 +70,7 @@
                     return;
             }
                 
-                //Lager en popup for kart-markering, legger til location name og category
+                // Creates a popup for a map marker and adds the location name and category
                 const popup= document.createElement('div');
                 const title = document.createElement("strong");
 
@@ -148,7 +148,7 @@
                 status.textContent = "Søker etter steder i nærheten..."
             }
           
-            //Website som allerede har survival locations//
+            // Website that already has survival locations
             try {
                 const response = await fetch(
                     "https://overpass-api.de/api/interpreter",
@@ -169,7 +169,7 @@
                     throw new Error("Unexpected response from application.");
                 }
 
-                //Linjer og relasjoner kan ha koordinater angitt som et senterpunkt.//
+                // Lines and relations can have their coordinates given as a center point.
                 locations = data.elements.map(place => {
                     const tags =place.tags || {};
 
@@ -220,6 +220,6 @@
         moveTimer = setTimeout(loadLocations, 500);  
     });
     
-    //Load locations for kartet
+    // Load the locations for the map
     loadLocations();
 })();

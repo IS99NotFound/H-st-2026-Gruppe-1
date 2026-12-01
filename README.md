@@ -112,6 +112,81 @@ flowchart TD
     App --> KartAPI["Kart / API"]
 ```
 
+## Database
+
+Applikasjonen bruker en MariaDB 11-database som heter `heimevernet`. Den kjører i en egen Docker-container, og webapplikasjonen leser og lagrer data med Entity Framework Core gjennom `AppDbContext`. Tabellene lages av `database/schema.sql` og Testdata ligger i `database/seed-demo.sql`.
+
+### Oppsett og tilkobling
+
+Databasen settes opp automatisk når applikasjonen startes med `docker compose up --build`. SQL-filene kjøres bare når databasen er tom. Etter endringer i en av filene må databasen derfor slettes med `docker compose down -v` før ny oppstart. Dette sletter alle lagrede data.
+
+For å koble til med for eksempel DBeaver eller Rider brukes:
+
+| Felt | Verdi |
+|---|---|
+| Server | `localhost` |
+| Port | `3307` |
+| Database | `heimevernet` |
+| Bruker | `root` |
+| Passord | `root` |
+
+Inne i Docker kobler webapplikasjonen seg til `db` på port `3306`.
+
+Tabellene kan vises fra terminalen slik:
+
+```bash
+docker exec -it hv-mariadb mariadb -uroot -proot heimevernet -e "SHOW TABLES;"
+```
+
+### ER-diagram
+
+![ER-diagram for databasen](database/er-diagram.png)
+
+### Tabeller
+
+| Tabell | Innhold |
+|---|---|
+| `Region` | Fylkene. Brukes blant annet til ressurslister per region. |
+| `Category` | Typer behov og ressurser. Begge bruker samme liste, slik at de kan sammenlignes. |
+| `Organization` | Offentlige organisasjoner, for eksempel kommune, politi og brann. |
+| `User` | Alle brukere, med navn, rolle og kolonnene ASP.NET Core Identity trenger. Passord lagres som hash. |
+| `PublicActor` | Brukere som er offentlige aktører, og hvilken organisasjon de tilhører. |
+| `CivilianProvider` | Brukere som er ressursleverandører, og hvilken type leverandør de er. |
+| `Incident` | Hendelser, for eksempel storm eller strømbrudd. |
+| `ResourceNeed` | Behov som er registrert på en hendelse. |
+| `Resource` | Ressurser som ressursleverandører tilbyr. |
+| `ResourceMatch` | Kobling mellom et behov og en ressurs. |
+
+### Status og sletting
+
+| Tabell | Statuser som brukes |
+|---|---|
+| `Incident` | `active`, `resolved` |
+| `ResourceNeed` | `new`, `under_review`, `assigned`, `resolved`, `cancelled` |
+| `Resource` | `available`, `unavailable`, `withdrawn` |
+| `ResourceMatch` | `proposed`, `accepted`, `declined`, `completed` |
+
+Når en offentlig aktør foreslår en ressurs, får matchen status `proposed`, og behovet blir satt til vurderes (`under_review`). Godtar leverandøren forslaget, blir matchen `accepted`, behovet `assigned` og ressursen `unavailable`. Når behovet lukkes, blir godtatte matcher `completed`, og ressursen blir ledig igjen. Behov med utløpt frist settes automatisk til `resolved`.
+
+Ressurser og behov slettes ikke fra databasen. En slettet ressurs får status `withdrawn`, og et slettet behov får status `cancelled`. Da beholdes historikken, og fremmednøklene i `ResourceMatch` blir ikke brutt.
+
+### Testdata
+
+| Tabell | Antall rader ved oppstart |
+|---|---|
+| `Region` | 15 |
+| `Category` | 13 |
+| `Organization` | 10 |
+| `User` | 20 |
+| `PublicActor` | 10 |
+| `CivilianProvider` | 10 |
+| `Incident` | 14 |
+| `ResourceNeed` | 13 |
+| `Resource` | 27 |
+| `ResourceMatch` | 11 |
+
+`Region` og `Category` fylles av `schema.sql`, resten av `seed-demo.sql`.
+
 ## Responsivt design
 
 Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises ressursregistreringen i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen flyttes til bunnen av skjermen og ressursregistreringen åpnes som et panel over kartet.

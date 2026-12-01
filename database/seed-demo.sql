@@ -112,7 +112,7 @@ INSERT INTO Incident (IncidentID, PublicActorID, RegionID, Title, NormalizedTitl
     (4, 6, 9, 'Storm langs Jærkysten',    'storm langs jærkysten',       'Storm',        'Kraftig vind har ført til stengte veier og skader på strømnettet.', 58.850000, 5.650000),
     (5, 6, 9, 'Flom ved Sandnes',         'flom ved sandnes',            'Flood',         'Vannstanden stiger raskt etter mye nedbør i nedslagsfeltet.', 58.852000, 5.735000),
     (6, 7, 8, 'Skogbrannøvelse i Setesdal','skogbrannøvelse i setesdal','Forest fire', 'Øvelse med behov for logistikk og støtte under skogbrannøvelsen.', 58.700000, 7.800000),
-    -- Krisesentrum i Arendal: fem hendelser tett samlet, slik at kartet viser en klyngesirkel.
+    -- Crisis centre in Arendal: five incidents close together, so the map shows a cluster circle.
     (7,  1, 8, 'Flom i Pollen',              'flom i pollen',              'Flood',       'Havnivået har steget og vann renner inn i gatene rundt Pollen.', 58.461200, 8.767200),
     (8,  1, 8, 'Strømbrudd på Tyholmen',     'strømbrudd på tyholmen',     'Power outage', 'Flere kvartaler på Tyholmen er uten strøm.',                     58.460000, 8.766000),
     (9,  1, 8, 'Veltede trær ved stasjonen', 'veltede trær ved stasjonen', 'Storm',      'Trær har blåst ned og sperrer veien ved Arendal stasjon.',       58.462500, 8.770000),
@@ -141,7 +141,7 @@ INSERT INTO ResourceNeed
      'Det trengs et kjøretøy for å flytte utstyr og forsyninger mellom lokale innsatspunkter.', 1,
      50, 'planned', 'new', 'hv07@demo.local', '+47 37 00 07 07',
      'Kristiansand', 58.159900, 8.018200),
-    (5, 4, 6, 9, 3, 'Mobilt sambandspunkt',
+    (5, 4, 6, 9, 8, 'Mobilt sambandspunkt',
      'Det trengs et mobilt sambandspunkt for å opprettholde kommunikasjon mellom innsatslagene langs Jærkysten.', 1,
      35, 'critical', 'new', 'hv08@demo.local', '+47 51 00 08 08',
      'Bryne', 58.735000, 5.648000),
@@ -197,7 +197,7 @@ INSERT INTO Resource
      'Firehjulstrukket kjøretøy med tilhenger for transport av utstyr og nødforsyninger.', 1,
      '2026-11-02 09:00:00', NULL, 'available', 'person2@demo.local', '+47 900 10 102',
      'Arendal', 58.461500, 8.772500, '2026-11-02 09:00:00'),
-    (5, 2, 8, 9, 'Beltevogn for krevende terreng',
+    (5, 2, 1, 9, 'Beltevogn for krevende terreng',
      'Robust beltevogn med vinsj og lysutstyr for transport i flom- og vindutsatte områder.', 1,
      '2026-11-05 08:00:00', NULL, 'available', 'person1@demo.local', '+47 900 10 101',
      'Bryne', 58.735000, 5.648000, '2026-11-05 08:00:00'),
@@ -265,7 +265,7 @@ INSERT INTO Resource
     (26, 27, 10, 14, 'Grendehus', 'Grendehus med plass til 40 personer og kjøkken.', 1,
      '2026-09-05 16:00:00', NULL, 'available', 'brunhild@demo.local', '+47 900 30 027',
      'Tromsø', 69.650000, 18.960000, '2026-09-05 16:00:00'),
-    (27, 28, 13, 13, 'Drone med varmekamera', 'Drone med varmekamera og erfaren operatør.', 1,
+    (27, 28, 2, 13, 'Drone med varmekamera', 'Drone med varmekamera og erfaren operatør.', 1,
      '2026-10-12 11:00:00', NULL, 'available', 'pal@demo.local', '+47 900 30 028',
      'Bodø', 67.280400, 14.404900, '2026-10-12 11:00:00');
 

@@ -65,7 +65,7 @@
         }
         if (!map || !items.length) return;
 
-        // Felles klyngegruppe for alle typer (se map-base.js).
+        // Shared cluster group for all types (see map-base.js).
         const clusterGroup = window.resqMapBase.getMarkerCluster(map);
         const markers = [];
 
@@ -111,7 +111,7 @@
                     iconAnchor: [9, 9]
             });
 
-            // resqKind brukes til å farge klyngen når alle punktene i den er av samme type.
+            // resqKind is used to color the cluster when all its points have the same type.
             markers.push(
                 L.marker([latitude, longitude], { icon: markerIcon, resqKind: item.type || "incident" })
                     .bindPopup(popup)

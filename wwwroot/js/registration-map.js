@@ -1,3 +1,4 @@
+// The small map inside the registration forms. A click fills in the position fields.
 window.resqRegistrationMap = {
     initialize({ form, mapElement, latitudeInput, longitudeInput, locationInput, positionText }) {
         if (!form || !mapElement || !latitudeInput || !longitudeInput || !window.L) return null;

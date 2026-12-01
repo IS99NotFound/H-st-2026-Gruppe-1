@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const filterButton = document.getElementById("survival-filter-button");
     const filterContent = document.getElementById("survival-filter-content");
 
-    //Avsluttes trygt on siden ikke har et filter panel.
+    // Stops safely if the page has no filter panel.
     if (!filterPanel || !filterButton || !filterContent) {
         return;
     }

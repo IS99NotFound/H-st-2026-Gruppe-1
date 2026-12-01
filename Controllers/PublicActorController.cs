@@ -12,6 +12,7 @@ public class PublicActorController : Controller
 {
     private int? GetCurrentOrganizationId() => _db.GetOrganizationId(User.GetUserId());
 
+    // Access check: is the owner in the same organization as the logged in user?
     private bool BelongsToCurrentOrganization(int publicActorId)
     {
         var organizationId = GetCurrentOrganizationId();
@@ -52,14 +53,14 @@ public class PublicActorController : Controller
         // If the user activates filtering on the map,
         // we will also include unavailable resources.
         query = query.Where(r =>
-            r.Status == "available" ||
-            r.Status == "unavailable");
+            r.Status == ResourceStatus.Available ||
+            r.Status == ResourceStatus.Unavailable);
     }
     else
         {
            //Standard view: Only availabke resources
            query = query.Where(r =>
-                r.Status == "available");
+                r.Status == ResourceStatus.Available);
         }
         return query;
     }
@@ -175,9 +176,9 @@ public class PublicActorController : Controller
         var currentUserId = User.GetUserId();
 
         ViewBag.FeedResources = OperationalFeedHelper.GetResourceItems(
-            _db.Resources.Where(resource => resource.Status == "available"));
+            _db.Resources.Where(resource => resource.Status == ResourceStatus.Available));
         ViewBag.FeedNeeds = _db.Needs
-            .Where(need => need.Status != "resolved" && need.Status != "cancelled")
+            .Where(need => !NeedStatus.Closed.Contains(need.Status))
             .Include(need => need.CategoryInfo)
             .AsEnumerable()
             .Select(need => new OperationalFeedItem
@@ -225,7 +226,7 @@ public class PublicActorController : Controller
         }
 
         results = results.Where(need =>
-            need.Status != "resolved" && need.Status != "cancelled" &&
+            !NeedStatus.Closed.Contains(need.Status) &&
             _db.PublicActors.Any(actor =>
                 actor.PublicActorId == need.PublicActorId &&
                 actor.OrganizationId == organizationId.Value));
@@ -264,7 +265,7 @@ public class PublicActorController : Controller
         ViewBag.NeedMatchStatuses = (from match in _db.MatchRecords
             join resource in _db.Resources on match.ResourceId equals resource.Id
             where needIds.Contains(match.NeedId)
-                && (match.Status == "proposed" || match.Status == "accepted")
+                && (match.Status == MatchStatus.Proposed || match.Status == MatchStatus.Accepted)
             select new NeedMatchStatusViewModel
             {
                 NeedId = match.NeedId,
@@ -305,6 +306,8 @@ public class PublicActorController : Controller
     private bool CanRegisterNeed() => User.IsInRole("PublicActor");
 
 
+    // Saves the need form. Id 0 is a new need, otherwise an existing need is updated.
+    // Only the creator can edit a need.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -383,14 +386,14 @@ public class PublicActorController : Controller
                 return Forbid();
             }
 
-            need.Status = "new";
+            need.Status = NeedStatus.New;
             need.PublicActorId = currentUserId.Value;
             need.RegionId = location.RegionId!.Value;
             need.RegisteredAt = DateTime.Now;
             _db.Needs.Add(need);
             _db.SaveChanges();
         }
-        // Show the resources near the new need
+        // Back to the list of needs
         return RedirectToAction("NeedsIndex");
     }
 
@@ -429,6 +432,7 @@ public class PublicActorController : Controller
 
     }
 
+    // Builds the matching page. Only needs from the user's own organization are included.
     private MatchViewModel BuildMatchViewModel(int? needId, double radiusKm, bool allCategories = false)
     {
        //Will free room for resources if a need is set as resolved or deadline has passed
@@ -444,7 +448,7 @@ public class PublicActorController : Controller
 
         var needs = _db.Needs
             .Include(need => need.CategoryInfo)
-            .Where(need => need.Status != "resolved" && need.Status != "cancelled" &&
+            .Where(need => !NeedStatus.Closed.Contains(need.Status) &&
                 _db.PublicActors.Any(actor =>
                     actor.PublicActorId == need.PublicActorId &&
                     actor.OrganizationId == organizationId.Value))
@@ -475,14 +479,14 @@ public class PublicActorController : Controller
             .Where(match => match.NeedId == selectedNeed.Id)
             .ToList();
 
-        // Ressurser som allerede er tildelt dette behovet skal fortsatt vises,
-        // ellers forsvinner knappene og tildelingen kan ikke endres.
+        // Resources already assigned to this need must still be shown,
+        // otherwise the buttons disappear and the assignment cannot be changed.
         var assignedResourceIds = records
-            .Where(match => match.Status == "accepted")
+            .Where(match => match.Status == MatchStatus.Accepted)
             .Select(match => match.ResourceId)
             .ToList();
 
-        // Utløpte ressurser vises ikke. Sluttdato uten klokkeslett gjelder ut dagen.
+        // Expired resources are not shown. An end date without a time lasts the whole day.
         var now = DateTime.Now;
         var today = DateTime.Today;
 
@@ -491,7 +495,7 @@ public class PublicActorController : Controller
             radiusKm,
             _db.Resources
                 .Include(resource => resource.Category)
-                .Where(resource => resource.Status == "available"
+                .Where(resource => resource.Status == ResourceStatus.Available
                         && (resource.ExpirationDate == null
                             || resource.ExpirationDate >= now
                             || resource.ExpirationDate == today)
@@ -521,7 +525,7 @@ public class PublicActorController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult UpdateResourceStatus(int resourceId, int needId, string newStatus, string? statusComment)
     {
-        if (newStatus is not ("proposed" or "declined"))
+        if (newStatus is not (MatchStatus.Proposed or MatchStatus.Declined))
         {
             return BadRequest();
         }
@@ -544,9 +548,9 @@ public class PublicActorController : Controller
         }
 
         var record = _db.MatchRecords.Find(needId, resourceId);
-        var wasAssigned = record?.Status == "accepted";
+        var wasAssigned = record?.Status == MatchStatus.Accepted;
 
-        if (need.Status is "resolved" or "cancelled"
+        if (NeedStatus.IsClosed(need.Status)
             || need.Deadline.HasValue && need.Deadline.Value < DateTime.Now)
         {
             TempData["MatchError"] = "Dette behovet er lukket eller fristen har gått ut. Statusen kan ikke lenger endres.";
@@ -563,13 +567,13 @@ public class PublicActorController : Controller
             _db.MatchRecords.Add(record);
         }
 
-        record.PublicActorId = need.PublicActorId;
+        record.PublicActorId = User.GetUserId()!.Value;
         record.Status = newStatus;
         record.Comment = comment;
         record.MatchDate = DateTime.Now;
         _db.SaveChanges();
 
-        if (wasAssigned && newStatus != "accepted")
+        if (wasAssigned && newStatus != MatchStatus.Accepted)
         {
             _lifecycle.ReleaseResource(resourceId);
         }
@@ -578,15 +582,16 @@ public class PublicActorController : Controller
 
         TempData["MatchMessage"] = newStatus switch
         {
-            "proposed" => "Forslaget er sendt til ressursleverandøren.",
-            "declined" when wasAssigned => "Forslaget er trukket tilbake og ressursen er tilgjengelig igjen.",
-            "declined" => "Forslaget er trukket tilbake.",
+            MatchStatus.Proposed => "Forslaget er sendt til ressursleverandøren.",
+            MatchStatus.Declined when wasAssigned => "Forslaget er trukket tilbake og ressursen er tilgjengelig igjen.",
+            MatchStatus.Declined => "Forslaget er trukket tilbake.",
             _ => "Status er lagret."
         };
 
         return RedirectToAction("Matches", new { needId });
     }
 
+    // Marks a need as resolved and releases the assigned resources.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -603,10 +608,11 @@ public class PublicActorController : Controller
             return Forbid();
         }
 
-        _lifecycle.CloseNeed(id, "resolved");
+        _lifecycle.CloseNeed(id, NeedStatus.Resolved);
         return RedirectToAction(nameof(NeedsIndex));
     }
 
+    // Only the creator can delete a need. It is marked as cancelled, not removed from the database.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -623,10 +629,10 @@ public class PublicActorController : Controller
             return Forbid();
         }
 
-        // beholder historikken
+        // Keeps the history
         _lifecycle.CloseNeed(need.Id);
 
-        need.Status = "cancelled";
+        need.Status = NeedStatus.Cancelled;
         await _db.SaveChangesAsync();
         return RedirectToAction(nameof(NeedsIndex));
     }

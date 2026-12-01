@@ -20,6 +20,6 @@ public class TwoFactorViewModel
     [RegularExpression(@"^\d{6}$", ErrorMessage = "Koden må inneholde 6 siffer.")]
     public string Code { get; set; } = "";
     
-    // skrevet midlertidig byttes ut med sms/mail 
+    // Temporary, should be replaced with SMS or email
     public string? DemoCode { get; set; } = "";
 }
