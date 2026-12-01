@@ -212,17 +212,67 @@ Kontoene under kommer fra `database/seed-demo.sql` og er ment for lokal testing 
 | `hv07` | Offentlig aktør | 1 | `hv07` |
 | `hv072` | Offentlig aktør | 1 (samme som hv07) | `hv072` |
 | `hv08` | Offentlig aktør | 2 | `hv08` |
-| `person1` | Ressursleverandør | | `person1` |
-| `person2` | Ressursleverandør | | `person2` |
+| `person1` | Ressursleverandør | Privat person | `person1` |
+| `person2` | Ressursleverandør | Privat person | `person2` |
 
-### Enhetstester
+Disse passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke brukes for reelle kontoer eller i et produksjonsmiljø. Tabellen må oppdateres dersom det gjøres endringer i demobrukerne eller seed-dataene.
 
-Enhetstestene ligger i prosjektet `H-st-2026-Gruppe-1.Tests` (xUnit, Moq og SQLite i minnet). De krever ikke at Docker kjører. Kjør dem slik:
+## Enhetstester
+Enhetstestene ligger i prosjektet `H-st-2026-Gruppe-1.Tests`. Testprosjektet bruker:
+- xUnit som testrammeverk.
+- Moq til å simulere avhenigheter.
+- SQLite i minnet for tester som trenger database.
+Testene bruker ikke den kjørende MariaDB-databasen og krever derfor ikke at Docker er startet.
 
+Med .NET SDK 10 installert så kan du kjøre følgende kommando i hvilken som helst mappe.
+```bash
+dotnet test H-st-2026-Gruppe-1.Tests/H-st-2026-Gruppe-1.Tests.csproj
+```
+Eller denne hvis du er i riktig mappe "H-st-2026-Gruppe-1.Tests"
 ```bash
 cd H-st-2026-Gruppe-1.Tests
 dotnet test
 ```
+### Hva testes?
+Enhetstestene er organisert i 15 testklasser som dekker sentrale deler av applikasjonen. Testene kontrollerer blant annet innlogging, brukerregistrering, tilgangskontroll, håndtering av ressurser og behov, matching, databaseoperasjoner, modellvalidering og sikkerhet. Tabellen nedenfor gir en oversikt over testklassene og hvilke funksjoner de dekker.
+| Testklasse | Hva som testes |
+| --- | --- |
+| AuthControllerTests | Innlogging, ugyldig passord, låste kontoer, tofaktorsteg og utlogging. |
+| RegisterControllerTests | Registrering og rollebegrensninger |
+| HomeControllerTests | Ressursregistrering, redigering, sletting |
+| PublicActorController | Behov, organisjonstilgang og matching |
+| ResourceControllerTests | Ressursoversikt, filtrering og tildeling |
+| IncidentsControllerTests | Opprettelse, redigering og avslutning av hendelser |
+| MatchNeedLifecycleTests | Matching, reservasjon og frigivelse | 
+| RadiusMatcherTests | Avstandsberegning og søkeradius |
+| ReportsControllerTests | CSV-/JSON-rapporter og regionsfiltrering
+| GuestControllerTests | Gjestevisning av aktive hendelser |
+| AppDbContextTests | Databaseoperasjoner |
+| ModelValidationTests | Validering av modeller og skjemaer |
+| ModelDefaultsTests | Standardverdier og brukerroller |
+| DisplayNameFormatterTests | Formatering av navn |
+| SecurityHeadersMiddlewareTests | Sikkerhetsheadere og CSP |
+
+
+### Test dokumentering
+Enhetstestene ble sist kjørt lokalt på Windows med PowerShell og .NET SDK 10 den 30.11.2026. Den inneholder 156 testmetoder. I tillegg har 17 av testmetodene flere datasett(Theory/InlineData), som gir totalt 169 individuelle testkjøringer. Resultatet fra siste dokumenterte kjøring, kan du se i tabellen nedenfor.
+| Dato for kjøring | Kjøremiljø | Bestått | Feilet |
+|---|---|---:|---:|
+| 30.11.2026 | Lokal maskin / Windows (Powershell, .NET 10) | 169 | 0 |
+
+### GitHub Actions
+Prosjektet har en GitHub Actions-workflow i .'github/workflows/tester.yml.' som kjører automatiske tester på `ubuntu-latest` ved `push` og `pull_request` mot grenene `main` og `Prøve-Main`.
+
+Workflowen består av følgende steg:
+1. **Hent koden:** Henter kildekoden fra repositoryet (`actions/checkout@v4`).
+2. **Installer .NET:** Setter opp .NET `10.0.x` (`actions/setup-dotnet@v4`).
+3. **Bygg:** Bygger testprosjektet `H-st-2026-Gruppe-1.Tests/H-st-2026-Gruppe-1.Tests.csproj`.
+4. **Kjør tester:** Kjører testene med `--no-build`.
+
+Workflowen verifiserer at testprosjektet bygger og at testene passerer uten behov for Docker eller en kjørende MariaDB-database, men den bygger ikke Docker-image eller deployer applikasjonen. Status og testloggger kan sjekkes under **Actions**-fanen i GitHub samt direkte på pull requests.
+![alt text](image.png)
+![alt text](image-1.png)
+
 
 ### Brukervennlighetstest
 
@@ -322,8 +372,8 @@ En essensiell del av utviklingsprosessen er å teste produktet både underveis o
 | 3	| Systemtest | Bruker kan opprette ressurs                                                             | Ressurs kommer i oversikt etter skjema er fylt ut    | Ressurs ble opprettet og er synlig i oversikt og på kart                   | Ok                                       |
 | 4	| Systemtest | Hendelse kan opprettes                                                                  | Hendelse er synlig for alle                          | Hendelse var synlig for alle brukergrupper                                 | Ok                                       |
 | 5	| Systemtest | Mobil versjon kan gjøre det samme som PC versjon                                        | Alle knapper fungerer likt på mobilversjon           | Mobilversjon gjør det samme som webløsning                                 | Ok                                       |
-| 6 | Sikkerhetstest | Brukersider er ikke tilgjengelig uten å logge på                                        | Feilmelding når en prøver å navigere til bruker side | Ingen direkte feilmelding, men en blir returnert til pålogging             | Ok, kan legge inn feilmelding etterhvert |
-| 7 | Sikkerhetstest | Offentlig aktør side er ikke tilgjengelig når du ikke er logget inn som offentlig aktør | Feilmelding på bruker siden                          | 302 resultat  - bruker blir redirected til default hjemme side             | Ok                                       |
+| 6 | Sikkerhetstest | Brukersider er ikke tilgjengelig uten å logge på                                        | Brukeren skal ikke få tilgang til beskyttede sider uten å være innlogget, og skal omdirigeres til innlogging | Brukeren blir omdirigert til påloggingssiden             | Ok |
+| 7 | Sikkerhetstest | Offentlig aktør side er ikke tilgjengelig når du ikke er logget inn som offentlig aktør | Brukere som ikke har rollen offentlig aktør, skal ikke få tilgang til offentlig aktør-sidene.                          | Brukeren blir omdirigert til standard hjemmesiden (HTTP 302)          | Ok                                      |
 
 # Bruk av kunstig intelligens (KI/AI) under prosjektet
 Vi har brukt KI som et støtteverktøy gjennom prosjektet. Vi har ikke brukt KI for å generere ferdig tekst eller kode (unntatt security-review, enhetstestene og oversetting av frontend, se under), men heller som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.

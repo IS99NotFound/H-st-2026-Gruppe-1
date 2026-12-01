@@ -7,7 +7,6 @@
         console.error("Kart ble ikke funnet.");
         return;
     }
-
     const status = document.getElementById("survival-filter-status");
     const markers = L.layerGroup().addTo(map);
 
@@ -54,7 +53,7 @@
             locations.forEach(place => {
                 if (!selectedCategories.includes(place.category)) {
                     return;
-                }
+            }
                 
                 // Creates a popup for a map marker and adds the location name and category
                 const popup= document.createElement('div');
@@ -82,9 +81,8 @@
                 L.marker([place.latitude, place.longitude])
                 .bindPopup(popup)
                 .addTo(markers);
-
                 visibleCount++;
-            });
+        });
 
             if (status) {
                 status.textContent =
