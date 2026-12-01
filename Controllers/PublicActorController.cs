@@ -12,6 +12,7 @@ public class PublicActorController : Controller
 {
     private int? GetCurrentOrganizationId() => _db.GetOrganizationId(User.GetUserId());
 
+    // Access check: is the owner in the same organization as the logged in user?
     private bool BelongsToCurrentOrganization(int publicActorId)
     {
         var organizationId = GetCurrentOrganizationId();
@@ -305,6 +306,8 @@ public class PublicActorController : Controller
     private bool CanRegisterNeed() => User.IsInRole("PublicActor");
 
 
+    // Saves the need form. Id 0 is a new need, otherwise an existing need is updated.
+    // Only the creator can edit a need.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -390,7 +393,7 @@ public class PublicActorController : Controller
             _db.Needs.Add(need);
             _db.SaveChanges();
         }
-        // Show the resources near the new need
+        // Back to the list of needs
         return RedirectToAction("NeedsIndex");
     }
 
@@ -429,6 +432,7 @@ public class PublicActorController : Controller
 
     }
 
+    // Builds the matching page. Only needs from the user's own organization are included.
     private MatchViewModel BuildMatchViewModel(int? needId, double radiusKm, bool allCategories = false)
     {
        //Will free room for resources if a need is set as resolved or deadline has passed
@@ -475,14 +479,14 @@ public class PublicActorController : Controller
             .Where(match => match.NeedId == selectedNeed.Id)
             .ToList();
 
-        // Ressurser som allerede er tildelt dette behovet skal fortsatt vises,
-        // ellers forsvinner knappene og tildelingen kan ikke endres.
+        // Resources already assigned to this need must still be shown,
+        // otherwise the buttons disappear and the assignment cannot be changed.
         var assignedResourceIds = records
             .Where(match => match.Status == "accepted")
             .Select(match => match.ResourceId)
             .ToList();
 
-        // Utløpte ressurser vises ikke. Sluttdato uten klokkeslett gjelder ut dagen.
+        // Expired resources are not shown. An end date without a time lasts the whole day.
         var now = DateTime.Now;
         var today = DateTime.Today;
 
@@ -587,6 +591,7 @@ public class PublicActorController : Controller
         return RedirectToAction("Matches", new { needId });
     }
 
+    // Marks a need as resolved and releases the assigned resources.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -607,6 +612,7 @@ public class PublicActorController : Controller
         return RedirectToAction(nameof(NeedsIndex));
     }
 
+    // Only the creator can delete a need. It is marked as cancelled, not removed from the database.
     [HttpPost]
     [Authorize(Roles = "PublicActor")]
     [ValidateAntiForgeryToken]
@@ -623,7 +629,7 @@ public class PublicActorController : Controller
             return Forbid();
         }
 
-        // beholder historikken
+        // Keeps the history
         _lifecycle.CloseNeed(need.Id);
 
         need.Status = "cancelled";

@@ -29,8 +29,8 @@
         : [];
 
     
-    // Ressursene deler klyngegruppe med behov og hendelser (se map-base.js).
-    // Vi husker våre egne markører, så vi bare fjerner dem og ikke de andre typene.
+    // The resources share the cluster group with needs and incidents (see map-base.js).
+    // We keep track of our own markers, so we only remove those and not the other types.
     const clusterGroup = window.resqMapBase.getMarkerCluster(map);
     let resourceMarkers = [];
 
@@ -91,7 +91,7 @@
                 resource.longitude == null ||
                 !Number.isFinite(latitude) ||
                 !Number.isFinite(longitude) ||
-        //Sjekker om koordinatene er innen en gyldig "range" for ressurser//
+        // Checks that the coordinates are within a valid range
                 latitude < -90 ||
                 latitude > 90 ||
                 longitude < -180 ||

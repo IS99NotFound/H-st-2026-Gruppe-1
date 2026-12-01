@@ -1,10 +1,10 @@
 window.resqMapBase = {
-    // Én felles klyngegruppe per kart. Behov, ressurser og hendelser legges alle her,
-    // slik at de slås sammen til ett tall når man zoomer ut.
+    // One shared cluster group per map. Needs, resources and incidents are all added here,
+    // so they are combined into one number when you zoom out.
     getMarkerCluster(map) {
         if (map.resqMarkerCluster) return map.resqMarkerCluster;
 
-        // Fra og med denne zoomen grupperes bare punkter som ligger (nesten) oppå hverandre.
+        // From this zoom level, only points that are (almost) on top of each other are grouped.
         const detailZoom = 5;
 
         map.resqMarkerCluster = L.markerClusterGroup({
@@ -12,7 +12,7 @@ window.resqMapBase = {
             showCoverageOnHover: false,
             spiderfyOnMaxZoom: true,
             iconCreateFunction: cluster => {
-                // Samme farge som typen hvis alle punktene er av samme type, ellers nøytral farge.
+                // The same color as the type if all points have the same type, otherwise a neutral color.
                 const kinds = new Set(cluster.getAllChildMarkers()
                     .map(marker => marker.options.resqKind || "mixed"));
                 const kind = kinds.size === 1 ? [...kinds][0] : "mixed";
@@ -27,9 +27,9 @@ window.resqMapBase = {
         return map.resqMarkerCluster;
     },
 
-    // Oppretter felles kart, standardlag og lagvelger for begge kart-sidene.
+    // Creates the shared map, the default layer and the layer picker for both map pages.
     initialize({ center, zoom }) {
-        // OpenStreetMap brukes som standard. De andre lagene lastes først når brukeren velger dem.
+        // OpenStreetMap is the default. The other layers are only loaded when the user picks them.
         const openStreetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
         });
@@ -94,12 +94,12 @@ window.resqMapBase = {
             }
         });
 
-        // Bruker samme stil som de andre kartoverleggene på zoomkontrollen.
+        // Uses the same style as the other map overlays on the zoom control.
         map.zoomControl.getContainer().classList.add('map-overlay-control');
 
         return {
             map,
-            // Legger til Layers-kontrollen etter at siden har lagt til A-B-kontrollen.
+            // Adds the Layers control after the page has added the A-B control.
             addLayersControl() {
                 const layersControl = L.control.layers({
                     "Standard": openStreetMap,

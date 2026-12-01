@@ -112,7 +112,7 @@ INSERT INTO Incident (IncidentID, PublicActorID, RegionID, Title, NormalizedTitl
     (4, 6, 9, 'Storm langs Jærkysten',    'storm langs jærkysten',       'Storm',        'Kraftig vind har ført til stengte veier og skader på strømnettet.', 58.850000, 5.650000),
     (5, 6, 9, 'Flom ved Sandnes',         'flom ved sandnes',            'Flood',         'Vannstanden stiger raskt etter mye nedbør i nedslagsfeltet.', 58.852000, 5.735000),
     (6, 7, 8, 'Skogbrannøvelse i Setesdal','skogbrannøvelse i setesdal','Forest fire', 'Øvelse med behov for logistikk og støtte under skogbrannøvelsen.', 58.700000, 7.800000),
-    -- Krisesentrum i Arendal: fem hendelser tett samlet, slik at kartet viser en klyngesirkel.
+    -- Crisis centre in Arendal: five incidents close together, so the map shows a cluster circle.
     (7,  1, 8, 'Flom i Pollen',              'flom i pollen',              'Flood',       'Havnivået har steget og vann renner inn i gatene rundt Pollen.', 58.461200, 8.767200),
     (8,  1, 8, 'Strømbrudd på Tyholmen',     'strømbrudd på tyholmen',     'Power outage', 'Flere kvartaler på Tyholmen er uten strøm.',                     58.460000, 8.766000),
     (9,  1, 8, 'Veltede trær ved stasjonen', 'veltede trær ved stasjonen', 'Storm',      'Trær har blåst ned og sperrer veien ved Arendal stasjon.',       58.462500, 8.770000),

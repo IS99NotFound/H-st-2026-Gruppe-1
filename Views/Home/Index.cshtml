@@ -70,6 +70,7 @@
     <script src="~/js/survival-location-filters.js" asp-append-version="true" defer></script>
     <script src="~/js/map-filter-button.js" asp-append-version="true" defer></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.operationalFeedItems = {
             resources: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                 ViewBag.FeedResources ?? new List<object>(),
@@ -90,7 +91,7 @@
               rangeErrorId: 'resourceDateRangeError' }
         ]);
 
-        // Felles kartoppsett brukes også her, mens denne siden beholder filteret for beredskapssteder.
+        // The shared map setup is also used here, while this page keeps the filter for emergency locations.
         const mapSetup = window.resqMapBase.initialize({
             center: [58.4614, 8.7683],
             zoom: 13
@@ -139,7 +140,7 @@
                 registrationLinks(event.latlng);
             }
         });
-        // A-B legges til før Layers for å få ønsket rekkefølge på kartkontrollene.
+        // A-B is added before Layers to get the wanted order of the map controls.
         mapSetup.addLayersControl();
         mapSetup.addLocateControl();
         mapSetup.locateCurrentPosition();

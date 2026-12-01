@@ -37,6 +37,7 @@
     <script src="~/js/map-base.js" asp-append-version="true"></script>
     <script src="~/js/map-ab.js" asp-append-version="true"></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.operationalFeedItems = {
             incidents: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                 ViewBag.FeedIncidents ?? new List<object>(),

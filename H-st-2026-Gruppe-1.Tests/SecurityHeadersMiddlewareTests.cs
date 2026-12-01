@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http.Features;
 namespace H_st_2026_Gruppe_1.Tests;
 
 // Tests for SecurityHeadersMiddleware: the security headers and the Content-Security-Policy (CSP).
-// These are part of the "sikkerhetstesting" in the project.
+// These are part of the security testing in the project.
 public class SecurityHeadersMiddlewareTests
 {
     // Runs one fake request through the middleware and returns the context.
