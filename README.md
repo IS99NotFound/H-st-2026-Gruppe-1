@@ -293,8 +293,7 @@ Kontoene under kommer fra `database/seed-demo.sql` og er ment for lokal testing 
 
 Alle testbrukere har 2FA, kode for dette kommer opp på skjermen når du prøver å logge inn.
 
-### Enhetstester
-Disse passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke brukes for reelle kontoer eller i et produksjonsmiljø. Tabellen må oppdateres dersom det gjøres endringer i demobrukerne eller seed-dataene.
+Passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke brukes for reelle kontoer eller i et produksjonsmiljø. Tabellen må oppdateres dersom det gjøres endringer i demobrukerne eller seed-dataene.
 
 ## Enhetstester
 Enhetstestene ligger i prosjektet `H-st-2026-Gruppe-1.Tests`. Testprosjektet bruker:
