@@ -3,7 +3,7 @@
     ViewData["Title"] = "Oversikt for offentlig aktør";
     ViewData["FullWidth"] = true;
     ViewData["RegistrationType"] = "need";
-    var canRegisterResource = User.IsInRole("ResourceProvider") || User.IsInRole("Administrator");
+    var canRegisterResource = User.IsInRole("CivilianProvider");
     var openRegistrationModal = ViewBag.OpenRegistrationModal is bool shouldOpen
         ? shouldOpen
         : Context.Request.Query["register"] == "need" || Model.Id > 0;
@@ -17,6 +17,7 @@
         <div id="map" role="application" aria-label="Interaktivt kart"
              data-resource-registration-url="@(canRegisterResource ? Url.Action("Index", "Home") : null)"
              data-need-registration-url="@Url.Action("DashboardIndex", "PublicActor")"
+             data-incident-registration-url="modal"
              data-resource-markers-url="@Url.Action("GetResourceMarkers", "PublicActor")"
              data-registration-type="need"></div>
         <partial name="_MapColorLegend" />
@@ -31,9 +32,9 @@
             </div>
             <div id="survival-filter-content">
                 <div class="map-filter-options">
-                    @foreach (var category in (IEnumerable<Category>)(ViewBag.Categories ?? Array.Empty<Category>()))
+                    @foreach (var category in (IEnumerable<Category>)(ViewBag.ResourceCategories ?? Array.Empty<Category>()))
                     {
-                        <label><input type="checkbox" class="registered-resources-filter" value="@category.CategoryName" checked /> @category.CategoryName</label>
+                        <label><input type="checkbox" class="registered-resources-filter" value="@category.CategoryName" checked /> @CategoryLabelHelper.DisplayName(category.CategoryName)</label>
                     }
                  <!-- Only shows unavailable resources only when the user activates it. -->
                 <label>
@@ -71,6 +72,7 @@
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/map-base.js" asp-append-version="true"></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.publicActorResources = @Html.Raw(ViewBag.ResourceMarkersJson ?? "[]");
         window.resqRegistration.initializeDateTimeFields('needForm', [
             { dateId: 'requiredFromDate', timeId: 'requiredFromTime', valueId: 'requiredFromValue' },
@@ -78,12 +80,12 @@
               rangeErrorId: 'needDateRangeError' }
         ]);
     </script>
-    <script src="~/js/map-reverse-geocode.js" asp-append-version="true"></script>
     <script src="~/js/map-registration.js" asp-append-version="true"></script>
     <script src="~/js/map-ab.js" asp-append-version="true"></script>
     <script src="~/js/public-actor-resource-filters.js" asp-append-version="true" defer></script>
     <script src="~/js/map-filter-button.js" asp-append-version="true" defer></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.operationalFeedItems = {
             resources: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                 ViewBag.FeedResources ?? new List<object>(),
@@ -99,7 +101,7 @@
     <script src="~/js/operational-feed.js" asp-append-version="true" defer></script>
     <script nonce="@Context.Items["CspNonce"]">
 
-        // Felles kartoppsett brukes her, mens denne siden beholder filteret for registrerte ressurser.
+        // The shared map setup is used here, while this page keeps the filter for registered resources.
         const mapSetup = window.resqMapBase.initialize({
             center: [58.16322, 8.00230],
             zoom: 13
@@ -111,6 +113,7 @@
         const registrationLinks = window.resqMapRegistration.bind(map, {
             resource: mapElement.dataset.resourceRegistrationUrl,
             need: mapElement.dataset.needRegistrationUrl,
+            incident: mapElement.dataset.incidentRegistrationUrl,
             currentType: mapElement.dataset.registrationType
         });
 
@@ -124,7 +127,14 @@
             lngInput: lngInput,
             positionText: document.getElementById('posText'),
             positionError: document.getElementById('posError'),
-            popupText: 'Sted for behov'
+            popupText: 'Sted for behov',
+            locationInput: document.getElementById('locationNameInput')
+        });
+        window.resqRegistration.bindAddressSearch('needForm', {
+            onPosition: (latitude, longitude) => {
+                setPosition(latitude, longitude, { preserveLocationName: true });
+                map.setView([latitude, longitude], 14);
+            }
         });
         const requestedLocation = window.resqMapRegistration.readRequestedLocation();
         const initialLat = Number(latInput?.value);
@@ -136,9 +146,6 @@
             (requestedLocation || selectedLat !== 0 || selectedLng !== 0)) {
             setPosition(selectedLat, selectedLng);
             map.setView([selectedLat, selectedLng], 13);
-        } else if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(position =>
-                map.setView([position.coords.latitude, position.coords.longitude], 13));
         }
         window.resqAbMap.initialize(map, {
             onMapClick: event => {
@@ -146,8 +153,10 @@
                 registrationLinks(event.latlng);
             }
         });
-        // A-B legges til før Layers for å få ønsket rekkefølge på kartkontrollene.
+        // A-B is added before Layers to get the wanted order of the map controls.
         mapSetup.addLayersControl();
+        mapSetup.addLocateControl();
+        mapSetup.locateCurrentPosition();
 
         document.getElementById('needForm')?.addEventListener('submit', event => {
             if (!latInput.value || latInput.value === '0') {

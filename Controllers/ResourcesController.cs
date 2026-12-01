@@ -2,7 +2,10 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using H_st_2026_Gruppe_1.Data;
+using H_st_2026_Gruppe_1.Helpers;
 using H_st_2026_Gruppe_1.Models;
+using H_st_2026_Gruppe_1.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace H_st_2026_Gruppe_1.Controllers;
 
@@ -10,12 +13,15 @@ namespace H_st_2026_Gruppe_1.Controllers;
 public class ResourcesController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly MatchNeedLifecycle _lifecycle;
 
-    public ResourcesController(AppDbContext db)
+    public ResourcesController(AppDbContext db, MatchNeedLifecycle lifecycle)
     {
         _db = db;
+        _lifecycle = lifecycle;
     }
 
+    [HttpGet]
     public IActionResult Index(
         int? id,
         string? search,
@@ -78,21 +84,39 @@ public class ResourcesController : Controller
             .OrderBy(resource => resource.Id)
             .ToList();
 
-        ViewBag.Categories = _db.Categories.OrderBy(category => category.CategoryId).ToList();
+        ViewBag.Categories = _db.Categories
+            .Where(category => _db.Resources.Any(resource => resource.CategoryId == category.CategoryId))
+            .OrderBy(category => category.CategoryName)
+            .ToList();
+        ViewBag.ResourceCategories = _db.Categories
+            .OrderBy(category => category.CategoryId)
+            .ToList();
 
         var resourceIds = allResources.Select(resource => resource.Id).ToList();
 
         var matchStatus = new List<ResourceMatchStatusViewModel>();
-        if (User.IsInRole("CivilianProvider") || User.IsInRole("Administrator"))
+        if (User.IsInRole("CivilianProvider"))
         {
+            var today = DateTime.Now;
+
+            // Assigned matches, and requests (proposed) on needs that are still open
             matchStatus = (from match in _db.MatchRecords
                 join need in _db.Needs on match.NeedId equals need.Id
                 where resourceIds.Contains(match.ResourceId)
-                    && (match.Status == "accepted" || match.Status == "assigned")
+                    && (match.Status == MatchStatus.Accepted
+                        || (match.Status == MatchStatus.Proposed
+                            && !NeedStatus.Closed.Contains(need.Status)
+                            && (need.Deadline == null || need.Deadline >= today)))
                 select new ResourceMatchStatusViewModel()
                 {
                     ResourceId = match.ResourceId,
+                    NeedId = need.Id,
                     NeedTitle = need.Title,
+                    NeedLocation = need.LocationName,
+                    NeedDeadline = need.Deadline,
+                    NeedPriority = need.Priority,
+                    NeedEmail = need.Email,
+                    NeedPhone = need.PhoneNumber,
                     Status = match.Status,
                     Comment = match.Comment
                 }).ToList();
@@ -126,7 +150,7 @@ public class ResourcesController : Controller
         // If an id is in the address, open that resource for editing.
         if (id.HasValue)
         {
-            if (!User.IsInRole("Administrator") && !User.IsInRole("CivilianProvider"))
+            if (!User.IsInRole("CivilianProvider"))
             {
                 return Forbid();
             }
@@ -143,6 +167,73 @@ public class ResourcesController : Controller
         return View(dashboardModel);
 
     }
-    
-    
+
+    // The provider answers a request from a public actor: accept or decline.
+    [HttpPost]
+    [Authorize(Roles = "CivilianProvider")]
+    [ValidateAntiForgeryToken]
+    public IActionResult RespondToMatch(int resourceId, int needId, string answer)
+    {
+        if (answer is not (MatchStatus.Accepted or MatchStatus.Declined))
+        {
+            return BadRequest();
+        }
+
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        var providerId = _db.Resources
+            .Where(resource => resource.Id == resourceId)
+            .Select(resource => (int?)resource.ProviderId)
+            .FirstOrDefault();
+        if (providerId == null)
+        {
+            return NotFound();
+        }
+
+        if (providerId != currentUserId)
+        {
+            return Forbid();
+        }
+
+        var need = _db.Needs.Find(needId);
+        var record = _db.MatchRecords.Find(needId, resourceId);
+        if (need == null || record == null)
+        {
+            return NotFound();
+        }
+
+        if (record.Status != MatchStatus.Proposed)
+        {
+            TempData["ResourceError"] = "Denne forespørselen kan ikke lenger besvares.";
+            return RedirectToAction("Index");
+        }
+
+        if (NeedStatus.IsClosed(need.Status)
+            || need.Deadline.HasValue && need.Deadline.Value < DateTime.Now)
+        {
+            TempData["ResourceError"] = "Behovet er lukket eller fristen har gått ut.";
+            return RedirectToAction("Index");
+        }
+
+        // Lock the resource first. It fails if the resource is taken or withdrawn.
+        if (answer == MatchStatus.Accepted && !_lifecycle.TryReserveResource(resourceId))
+        {
+            TempData["ResourceError"] = "Ressursen er ikke ledig. Den er allerede tildelt et annet behov, eller trukket tilbake.";
+            return RedirectToAction("Index");
+        }
+
+        record.Status = answer;
+        record.MatchDate = DateTime.Now;
+        _db.SaveChanges();
+
+        _lifecycle.RefreshNeedStatus(needId);
+
+        TempData["SuccessMessage"] = answer == MatchStatus.Accepted
+            ? "Du har godtatt forespørselen. Ressursen er nå tildelt."
+            : "Du har avslått forespørselen.";
+        return RedirectToAction("Index");
+    }
 }

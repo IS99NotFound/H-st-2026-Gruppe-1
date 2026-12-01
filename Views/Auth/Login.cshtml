@@ -17,6 +17,11 @@
                 <p class="text-success">@TempData["RegisterMessage"]</p>
             }
 
+            @if (TempData["LoginError"] != null)
+            {
+                <p class="text-danger" role="alert">@TempData["LoginError"]</p>
+            }
+
             <form asp-controller="Auth" asp-action="Login" method="post">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
@@ -36,7 +41,11 @@
             </form>
 
             <p class="auth-back-link">
-                <a asp-controller="Register" asp-action="Index">Opprett konto</a>
+                <span class="auth-link-group">
+                    <a asp-controller="Register" asp-action="Index">Opprett konto</a>
+                    <span class="auth-link-separator" aria-hidden="true">·</span>
+                    <a asp-controller="Guest" asp-action="Index">Fortsett som gjest</a>
+                </span>
             </p>
         </div>
     </section>

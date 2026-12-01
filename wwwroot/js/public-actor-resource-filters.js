@@ -29,7 +29,10 @@
         : [];
 
     
-    const resourceMarkers = L.layerGroup().addTo(map);
+    // The resources share the cluster group with needs and incidents (see map-base.js).
+    // We keep track of our own markers, so we only remove those and not the other types.
+    const clusterGroup = window.resqMapBase.getMarkerCluster(map);
+    let resourceMarkers = [];
 
     //Is used to avoid old requests from rewriting newer data.
     let activeController = null;
@@ -60,7 +63,8 @@
     //Shows the resurces on the map
     function renderResources() {
         
-        resourceMarkers.clearLayers();
+        clusterGroup.removeLayers(resourceMarkers);
+        resourceMarkers = [];
 
         //Gets the categories that the user choose
         const selectedTypes = getSelectedTypes();
@@ -87,7 +91,7 @@
                 resource.longitude == null ||
                 !Number.isFinite(latitude) ||
                 !Number.isFinite(longitude) ||
-        //Sjekker om koordinatene er innen en gyldig "range" for ressurser//
+        // Checks that the coordinates are within a valid range
                 latitude < -90 ||
                 latitude > 90 ||
                 longitude < -180 ||
@@ -112,11 +116,6 @@
             ){
                 return;
             }
-
-            //Checks if the marker is outside of map-bounds
-            if(!map.getBounds().contains([latitude, longitude])) {
-                return;
-            }
         
             //Colours based on resource status
             const markerClass = resourceStatus === "available"
@@ -130,7 +129,7 @@
                 iconSize: [18, 18],
                 iconAnchor: [9, 9]
             });
-            const marker = L.marker([latitude, longitude], { icon: markerIcon });
+            const marker = L.marker([latitude, longitude], { icon: markerIcon, resqKind: "resource" });
 
 
             //Creating a popup-window for resource
@@ -178,11 +177,13 @@
             }
 
             marker.bindPopup(popup);
-            marker.addTo(resourceMarkers);
+            resourceMarkers.push(marker);
 
             visibleCount ++;
         });
-        
+
+        clusterGroup.addLayers(resourceMarkers);
+
     if(statusElement) {
         statusElement.textContent =
         `${visibleCount} registrerte ressurser vist på kartet.`;

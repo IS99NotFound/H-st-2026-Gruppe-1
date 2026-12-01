@@ -112,6 +112,81 @@ flowchart TD
     App --> KartAPI["Kart / API"]
 ```
 
+## Database
+
+Applikasjonen bruker en MariaDB 11-database som heter `heimevernet`. Den kjører i en egen Docker-container, og webapplikasjonen leser og lagrer data med Entity Framework Core gjennom `AppDbContext`. Tabellene lages av `database/schema.sql` og Testdata ligger i `database/seed-demo.sql`.
+
+### Oppsett og tilkobling
+
+Databasen settes opp automatisk når applikasjonen startes med `docker compose up --build`. SQL-filene kjøres bare når databasen er tom. Etter endringer i en av filene må databasen derfor slettes med `docker compose down -v` før ny oppstart. Dette sletter alle lagrede data.
+
+For å koble til med for eksempel DBeaver eller Rider brukes:
+
+| Felt | Verdi |
+|---|---|
+| Server | `localhost` |
+| Port | `3307` |
+| Database | `heimevernet` |
+| Bruker | `root` |
+| Passord | `root` |
+
+Inne i Docker kobler webapplikasjonen seg til `db` på port `3306`.
+
+Tabellene kan vises fra terminalen slik:
+
+```bash
+docker exec -it hv-mariadb mariadb -uroot -proot heimevernet -e "SHOW TABLES;"
+```
+
+### ER-diagram
+
+![ER-diagram for databasen](database/er-diagram.png)
+
+### Tabeller
+
+| Tabell | Innhold |
+|---|---|
+| `Region` | Fylkene. Brukes blant annet til ressurslister per region. |
+| `Category` | Typer behov og ressurser. Begge bruker samme liste, slik at de kan sammenlignes. |
+| `Organization` | Offentlige organisasjoner, for eksempel kommune, politi og brann. |
+| `User` | Alle brukere, med navn, rolle og kolonnene ASP.NET Core Identity trenger. Passord lagres som hash. |
+| `PublicActor` | Brukere som er offentlige aktører, og hvilken organisasjon de tilhører. |
+| `CivilianProvider` | Brukere som er ressursleverandører, og hvilken type leverandør de er. |
+| `Incident` | Hendelser, for eksempel storm eller strømbrudd. |
+| `ResourceNeed` | Behov som er registrert på en hendelse. |
+| `Resource` | Ressurser som ressursleverandører tilbyr. |
+| `ResourceMatch` | Kobling mellom et behov og en ressurs. |
+
+### Status og sletting
+
+| Tabell | Statuser som brukes |
+|---|---|
+| `Incident` | `active`, `resolved` |
+| `ResourceNeed` | `new`, `under_review`, `assigned`, `resolved`, `cancelled` |
+| `Resource` | `available`, `unavailable`, `withdrawn` |
+| `ResourceMatch` | `proposed`, `accepted`, `declined`, `completed` |
+
+Når en offentlig aktør foreslår en ressurs, får matchen status `proposed`, og behovet blir satt til vurderes (`under_review`). Godtar leverandøren forslaget, blir matchen `accepted`, behovet `assigned` og ressursen `unavailable`. Når behovet lukkes, blir godtatte matcher `completed`, og ressursen blir ledig igjen. Behov med utløpt frist settes automatisk til `resolved`.
+
+Ressurser og behov slettes ikke fra databasen. En slettet ressurs får status `withdrawn`, og et slettet behov får status `cancelled`. Da beholdes historikken, og fremmednøklene i `ResourceMatch` blir ikke brutt.
+
+### Testdata
+
+| Tabell | Antall rader ved oppstart |
+|---|---|
+| `Region` | 15 |
+| `Category` | 13 |
+| `Organization` | 10 |
+| `User` | 20 |
+| `PublicActor` | 10 |
+| `CivilianProvider` | 10 |
+| `Incident` | 14 |
+| `ResourceNeed` | 13 |
+| `Resource` | 27 |
+| `ResourceMatch` | 11 |
+
+`Region` og `Category` fylles av `schema.sql`, resten av `seed-demo.sql`.
+
 ## Responsivt design
 
 Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises ressursregistreringen i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen flyttes til bunnen av skjermen og ressursregistreringen åpnes som et panel over kartet.
@@ -229,18 +304,18 @@ Tilbakemeldingene fra testerne var:
 En essensiell del av utviklingsprosessen er å teste produktet både underveis og etterpå. Det er viktig at en både avgrenser hva en skal teste, samtidig som at det holdes relevant til hva brukerne skal gjøre i applikasjonen. Ved å lage test scenarier kan en sette spesifikke deler av applikasjonen i rampelyset og fokusere på det som fungerer eller ikke fungerer. Det er også mulig at en avslører flere problemstillinger enn en originalt hadde forestilt seg, noe som kan være enklere å fikse i de tidligere fasene enn ved slutten av produksjonen. Hvis en kun tester avsluttende kan konsekvensene bli mye større da det kan oppstå en domino-effekt der en feil leder til flere feil videre i systemet.
 
 ##	Scenario - Forventninger - Resultat - Status
-| # |	Test type | Scenario | Forventet resultat | Faktisk resultat | Status |
-|---|------------|--------------------|------------------|------------------|--------|
-| 1	| Systemtest | Data eksisterer fortsatt etter omstart | Data er der etter omstart | Opprettet ressurs dukket opp etter å lukket og startet applikasjon på nytt | Ok |
-| 2	| Systemtest | Brukerkonto opprettes og lagres | Brukerkonto kan sees i bruker tabellen | Tabell tilhørende MariaDB viser ny bruker | Ok |
-| 3	| Systemtest | Bruker kan opprette ressurs | Ressurs kommer i oversikt etter skjema er fylt ut | Ressurs ble opprettet og er synlig i oversikt og på kart | Ok |
-| 4	| Systemtest | Hendelse kan opprettes | Hendelse er synlig for alle | Hendelse var synlig for alle brukergrupper | Ok |
-| 5	| Systemtest | Mobil versjon kan gjøre det samme som PC versjon | Alle knapper fungerer likt på mobilversjon | Mobilversjon gjør det samme som webløsning | Ok |
-| 6 | Sikkerhetstest | Brukersider er ikke tilgjengelig uten å logge på | Feilmelding når en prøver å navigere til bruker side | Ingen direkte feilmelding, men en blir returnert til pålogging | Ok, kan legge inn feilmelding etterhvert |
-| 7 | Sikkerhetstest | Offentlig aktør side er ikke tilgjengelig når du er logget inn som bruker | Feilmelding på offentlig aktør sider | Bruker blir logget ut når de prøver å gå til offentlig aktør side | Delvis ok, burde være feilmelding i stedet for utlogging |
+| # |	Test type | Scenario                                                                                | Forventet resultat                                   | Faktisk resultat                                                           | Status                                   |
+|---|------------|-----------------------------------------------------------------------------------------|------------------------------------------------------|----------------------------------------------------------------------------|------------------------------------------|
+| 1	| Systemtest | Data eksisterer fortsatt etter omstart                                                  | Data er der etter omstart                            | Opprettet ressurs dukket opp etter å lukket og startet applikasjon på nytt | Ok                                       |
+| 2	| Systemtest | Brukerkonto opprettes og lagres                                                         | Brukerkonto kan sees i bruker tabellen               | Tabell tilhørende MariaDB viser ny bruker                                  | Ok                                       |
+| 3	| Systemtest | Bruker kan opprette ressurs                                                             | Ressurs kommer i oversikt etter skjema er fylt ut    | Ressurs ble opprettet og er synlig i oversikt og på kart                   | Ok                                       |
+| 4	| Systemtest | Hendelse kan opprettes                                                                  | Hendelse er synlig for alle                          | Hendelse var synlig for alle brukergrupper                                 | Ok                                       |
+| 5	| Systemtest | Mobil versjon kan gjøre det samme som PC versjon                                        | Alle knapper fungerer likt på mobilversjon           | Mobilversjon gjør det samme som webløsning                                 | Ok                                       |
+| 6 | Sikkerhetstest | Brukersider er ikke tilgjengelig uten å logge på                                        | Feilmelding når en prøver å navigere til bruker side | Ingen direkte feilmelding, men en blir returnert til pålogging             | Ok, kan legge inn feilmelding etterhvert |
+| 7 | Sikkerhetstest | Offentlig aktør side er ikke tilgjengelig når du ikke er logget inn som offentlig aktør | Feilmelding på bruker siden                          | 302 resultat  - bruker blir redirected til default hjemme side             | Ok                                       |
 
 # Bruk av kunstig intelligens (KI/AI) under prosjektet
-Vi har brukt KI som et støtteverktøy gjennom prosjektet. Vi har ikke brukt KI for å generere ferdig tekst eller kode (unntatt enhetstestene og oversetting av frontend, se under), men heller som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.
+Vi har brukt KI som et støtteverktøy gjennom prosjektet. Vi har ikke brukt KI for å generere ferdig tekst eller kode (unntatt security-review, enhetstestene og oversetting av frontend, se under), men heller som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.
 
 ## KI-Verktøy ##
 Disse har hovedsakelig blitt brukt til å forklare tekniske konsepter innenfor programmering, forstå feilmeldinger, videreutvikle ideer til systemets funksjonalitet.

@@ -3,7 +3,7 @@
     ViewData["Title"] = "Startside";
     ViewData["FullWidth"] = true;
     ViewData["RegistrationType"] = "resource";
-    var canRegisterNeed = User.IsInRole("PublicActor") || User.IsInRole("Administrator");
+    var canRegisterNeed = User.IsInRole("PublicActor");
     var openRegistrationModal = ViewBag.OpenRegistrationModal is bool shouldOpen
         ? shouldOpen
         : Context.Request.Query["register"] == "resource" ||
@@ -65,12 +65,12 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/map-base.js" asp-append-version="true"></script>
-    <script src="~/js/map-reverse-geocode.js" asp-append-version="true"></script>
     <script src="~/js/map-registration.js" asp-append-version="true"></script>
     <script src="~/js/map-ab.js" asp-append-version="true"></script>
     <script src="~/js/survival-location-filters.js" asp-append-version="true" defer></script>
     <script src="~/js/map-filter-button.js" asp-append-version="true" defer></script>
     <script nonce="@Context.Items["CspNonce"]">
+        // JsonSerializer encodes HTML characters, so text from users cannot end the script block.
         window.operationalFeedItems = {
             resources: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
                 ViewBag.FeedResources ?? new List<object>(),
@@ -91,7 +91,7 @@
               rangeErrorId: 'resourceDateRangeError' }
         ]);
 
-        // Felles kartoppsett brukes også her, mens denne siden beholder filteret for beredskapssteder.
+        // The shared map setup is also used here, while this page keeps the filter for emergency locations.
         const mapSetup = window.resqMapBase.initialize({
             center: [58.4614, 8.7683],
             zoom: 13
@@ -114,7 +114,14 @@
             lngInput: lngInput,
             positionText: document.getElementById('posText'),
             positionError: document.getElementById('posError'),
-            popupText: 'Valgt posisjon'
+            popupText: 'Valgt posisjon',
+            locationInput: document.getElementById('locationNameInput')
+        });
+        window.resqRegistration.bindAddressSearch('resourceForm', {
+            onPosition: (latitude, longitude) => {
+                setPosition(latitude, longitude, { preserveLocationName: true });
+                map.setView([latitude, longitude], 14);
+            }
         });
         const requestedLocation = window.resqMapRegistration.readRequestedLocation();
         const initialLat = Number(latInput?.value);
@@ -126,9 +133,6 @@
             (requestedLocation || selectedLat !== 0 || selectedLng !== 0)) {
             setPosition(selectedLat, selectedLng);
             map.setView([selectedLat, selectedLng], 13);
-        } else if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(position =>
-                map.setView([position.coords.latitude, position.coords.longitude], 13));
         }
         window.resqAbMap.initialize(map, {
             onMapClick: event => {
@@ -136,33 +140,11 @@
                 registrationLinks(event.latlng);
             }
         });
-        // A-B legges til før Layers for å få ønsket rekkefølge på kartkontrollene.
+        // A-B is added before Layers to get the wanted order of the map controls.
         mapSetup.addLayersControl();
+        mapSetup.addLocateControl();
+        mapSetup.locateCurrentPosition();
 
-        document.getElementById('resourceType')?.addEventListener('change', event => {
-            const expiryDate = document.getElementById('expiryDate');
-            const renewalDate = new Date();
-            switch (event.target.value) {
-                case 'Medical':
-                    renewalDate.setMonth(renewalDate.getMonth() + 1);
-                    break;
-                case 'Heavy machinery':
-                case 'Power Supply / Generator':
-                    renewalDate.setMonth(renewalDate.getMonth() + 6);
-                    break;
-                case 'Transport/logistics':
-                case 'Evacuation / Shelter':
-                case 'Plowing & Snow Clearing':
-                case 'Manpower':
-                case 'Other':
-                    renewalDate.setFullYear(renewalDate.getFullYear() + 1);
-                    break;
-                default:
-                    expiryDate.value = '';
-                    return;
-            }
-            expiryDate.value = renewalDate.toISOString().slice(0, 10);
-        });
         document.getElementById('resourceForm')?.addEventListener('submit', event => {
             if (!latInput?.value || !lngInput?.value) {
                 event.preventDefault();

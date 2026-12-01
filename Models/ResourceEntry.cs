@@ -40,11 +40,12 @@ public class ResourceEntry : IValidatableObject
 	[Required(ErrorMessage = "Posisjon på kartet må fylles ut.")]
 	public double? Longitude { get; set; }
 
+	[Required(ErrorMessage = "Stedsnavn er påkrevd.")]
 	[StringLength(200, ErrorMessage = "Stedsnavn kan ikke være lengre enn 200 tegn.")]
 	public string LocationName { get; set; } = "";
 
 	public DateTime RegisteredAt { get; set; }
-	public string Status { get; set; } = "available";
+	public string Status { get; set; } = ResourceStatus.Available;
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{

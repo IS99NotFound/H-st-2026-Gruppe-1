@@ -195,20 +195,6 @@ public class MatchNeedLifecycleTests : IDisposable
         Assert.Equal("available", ResourceStatus(1));
     }
 
-    // ---------- RemoveMatchesFromNeed ----------
-
-    [Fact]
-    public void RemoveMatchesFromNeed_FreesResourcesThatWereAssigned()
-    {
-        AddResource(1, "unavailable");
-        AddNeed(1, "assigned");
-        AddMatch(1, 1, "accepted");
-
-        CreateService().RemoveMatchesFromNeed(1);
-
-        Assert.Equal("available", ResourceStatus(1));
-    }
-
     // ---------- ReleaseFinishedAssignments ----------
 
     [Theory]
@@ -250,6 +236,13 @@ public class MatchNeedLifecycleTests : IDisposable
             NullLogger<MatchLifecycleWorker>.Instance);
 
         await worker.StartAsync(CancellationToken.None);
+
+        // Wait until the clean-up has run (max 5 seconds), before the worker is stopped
+        for (var i = 0; i < 50 && MatchStatus(1, 1) != "completed"; i++)
+        {
+            await Task.Delay(100);
+        }
+
         await worker.StopAsync(CancellationToken.None);
 
         Assert.Equal("completed", MatchStatus(1, 1));

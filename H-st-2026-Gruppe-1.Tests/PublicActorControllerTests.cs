@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 namespace H_st_2026_Gruppe_1.Tests;
 
 // Tests for PublicActorController: the pages for public actors (needs, map markers and matching).
-// The class is in the file HomeController.cs.
 public class PublicActorControllerTests : IDisposable
 {
     private readonly TestDb _db = new TestDb();
@@ -211,9 +210,9 @@ public class PublicActorControllerTests : IDisposable
     }
 
     [Fact]
-    public void RegisterNeed_Administrator_IsSentToHomeAndNothingIsSaved()
+    public void RegisterNeed_Provider_IsSentToHomeAndNothingIsSaved()
     {
-        var controller = NewController(99, "Administrator");
+        var controller = NewController(99, "CivilianProvider");
 
         var result = controller.RegisterNeed(FormNeed());
 
@@ -250,7 +249,79 @@ public class PublicActorControllerTests : IDisposable
         Assert.Equal("Trenger strøm", ReadNeed(1).Title);
     }
 
-    // ---------- UpdateResourceStatus (the Assign / Under review / Decline buttons) ----------
+    [Fact]
+    public void RegisterNeed_TwoDifferentNeeds_AreBothSaved()
+    {
+        var controller = NewController(1, "PublicActor");
+
+        controller.RegisterNeed(FormNeed(title: "Trenger aggregat"));
+        controller.RegisterNeed(FormNeed(title: "Trenger mannskap"));
+
+        Assert.Equal(2, NeedCount());
+    }
+
+    [Fact]
+    public void RegisterNeed_EditOwnNeed_UpdatesTheNeedInsteadOfCreatingANewOne()
+    {
+        AddNeed(1, publicActorId: 1);
+        var controller = NewController(1, "PublicActor");
+
+        controller.RegisterNeed(FormNeed(id: 1, title: "Endret tittel"));
+
+        Assert.Equal(1, NeedCount());
+        Assert.Equal("Endret tittel", ReadNeed(1).Title);
+    }
+
+    [Fact]
+    public void RegisterNeed_KeepsContactInfoAndIgnoresPostedStatus()
+    {
+        var controller = NewController(1, "PublicActor");
+        var form = FormNeed();
+        form.Status = "resolved";
+
+        controller.RegisterNeed(form);
+
+        using var context = _db.CreateContext();
+        var saved = context.Needs.Single();
+        Assert.Equal("ny@test.no", saved.Email);
+        Assert.Equal("new", saved.Status);
+    }
+
+    [Fact]
+    public void DashboardIndex_ColleaguesNeed_CannotBeOpenedForEditing()
+    {
+        AddNeed(1, publicActorId: 2);
+        var controller = NewController(1, "PublicActor");
+
+        Assert.IsType<ForbidResult>(controller.DashboardIndex(1));
+    }
+
+    [Fact]
+    public void NeedsIndex_HidesResolvedAndCancelledNeeds()
+    {
+        AddNeed(1);
+        AddNeed(2, status: "resolved");
+        AddNeed(3, status: "cancelled");
+        var controller = NewController(1, "PublicActor");
+
+        var result = controller.NeedsIndex(null, null, null, null, null);
+
+        var needs = Assert.IsAssignableFrom<IEnumerable<ResourceNeed>>(Assert.IsType<ViewResult>(result).Model);
+        Assert.Equal(new[] { 1 }, needs.Select(n => n.Id).ToArray());
+    }
+
+    [Fact]
+    public void NeedsIndex_DeadlineTodayWithoutTime_IsNotResolvedYet()
+    {
+        AddNeed(1, deadline: DateTime.Today);
+        var controller = NewController(1, "PublicActor");
+
+        controller.NeedsIndex(null, null, null, null, null);
+
+        Assert.Equal("new", ReadNeed(1).Status);
+    }
+
+    // ---------- UpdateResourceStatus (the Send request / Withdraw buttons) ----------
 
     [Fact]
     public void UpdateResourceStatus_UnknownStatusText_IsBadRequest()
@@ -272,7 +343,7 @@ public class PublicActorControllerTests : IDisposable
         AddResource(1);
         var controller = NewController(1, "PublicActor");
 
-        var result = controller.UpdateResourceStatus(1, 1, "accepted", null);
+        var result = controller.UpdateResourceStatus(1, 1, "proposed", null);
 
         Assert.IsType<ForbidResult>(result);
         Assert.Equal("available", ResourceStatus(1));
@@ -280,7 +351,24 @@ public class PublicActorControllerTests : IDisposable
     }
 
     [Fact]
-    public void UpdateResourceStatus_Accept_AssignsTheResourceAndLocksIt()
+    public void UpdateResourceStatus_Propose_SendsTheRequestWithoutLockingTheResource()
+    {
+        AddNeed(1);
+        AddResource(1);
+        var controller = NewController(1, "PublicActor");
+
+        var result = controller.UpdateResourceStatus(1, 1, "proposed", null);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Matches", redirect.ActionName);
+        Assert.Equal(1, redirect.RouteValues!["needId"]);
+        Assert.Equal("proposed", ReadMatch(1, 1)!.Status);
+        Assert.Equal("available", ResourceStatus(1));
+        Assert.Equal("under_review", ReadNeed(1).Status);
+    }
+
+    [Fact]
+    public void UpdateResourceStatus_PublicActorCannotAcceptTheirOwnRequest()
     {
         AddNeed(1);
         AddResource(1);
@@ -288,29 +376,22 @@ public class PublicActorControllerTests : IDisposable
 
         var result = controller.UpdateResourceStatus(1, 1, "accepted", null);
 
-        var redirect = Assert.IsType<RedirectToActionResult>(result);
-        Assert.Equal("Matches", redirect.ActionName);
-        Assert.Equal(1, redirect.RouteValues!["needId"]);
-        Assert.Equal("accepted", ReadMatch(1, 1)!.Status);
-        Assert.Equal("unavailable", ResourceStatus(1));
-        Assert.Equal("assigned", ReadNeed(1).Status);
+        Assert.IsType<BadRequestResult>(result);
+        Assert.Null(ReadMatch(1, 1));
+        Assert.Equal("available", ResourceStatus(1));
     }
 
     [Fact]
-    public void UpdateResourceStatus_ResourceAssignedToAnotherNeed_IsRejectedWithAMessage()
+    public void UpdateResourceStatus_WithdrawProposal_NeedGoesBackToNew()
     {
-        AddNeed(1, publicActorId: 1);
-        AddNeed(2, publicActorId: 5, status: "assigned");
-        AddResource(1, status: "unavailable");
-        AddMatch(2, 1, "accepted");
+        AddNeed(1, status: "under_review");
+        AddResource(1);
+        AddMatch(1, 1, "proposed");
         var controller = NewController(1, "PublicActor");
 
-        var result = controller.UpdateResourceStatus(1, 1, "accepted", null);
+        controller.UpdateResourceStatus(1, 1, "declined", null);
 
-        var redirect = Assert.IsType<RedirectToActionResult>(result);
-        Assert.Equal("Matches", redirect.ActionName);
-        Assert.NotNull(controller.TempData["MatchError"]);
-        Assert.Null(ReadMatch(1, 1));
+        Assert.Equal("declined", ReadMatch(1, 1)!.Status);
         Assert.Equal("new", ReadNeed(1).Status);
     }
 
@@ -322,7 +403,7 @@ public class PublicActorControllerTests : IDisposable
         AddResource(1);
         var controller = NewController(1, "PublicActor");
 
-        controller.UpdateResourceStatus(1, 1, "accepted", null);
+        controller.UpdateResourceStatus(1, 1, "proposed", null);
 
         Assert.NotNull(controller.TempData["MatchError"]);
         Assert.Equal("available", ResourceStatus(1));
@@ -373,6 +454,23 @@ public class PublicActorControllerTests : IDisposable
 
         Assert.IsType<ForbidResult>(result);
         Assert.Equal("new", ReadNeed(1).Status);
+    }
+
+    // ---------- DeleteNeed ----------
+
+    [Fact]
+    public async Task DeleteNeed_CancelsTheNeedKeepsTheHistoryAndFreesTheAssignedResource()
+    {
+        AddNeed(1, status: "assigned");
+        AddResource(1, status: "unavailable");
+        AddMatch(1, 1, "accepted");
+        var controller = NewController(1, "PublicActor");
+
+        await controller.DeleteNeed(1);
+
+        Assert.Equal("cancelled", ReadNeed(1).Status);
+        Assert.Equal("completed", ReadMatch(1, 1)!.Status);
+        Assert.Equal("available", ResourceStatus(1));
     }
 
     // ---------- Matches: resources near a need ----------
@@ -433,6 +531,25 @@ public class PublicActorControllerTests : IDisposable
         var model = MatchModelFrom(controller.Matches(1, 0));
 
         Assert.DoesNotContain(4, MatchedIds(model));
+    }
+
+    [Fact]
+    public void Matches_LeavesOutExpiredResources()
+    {
+        AddNeed(1);
+        _db.Seed(c =>
+        {
+            var expired = TestData.NewResource(1);
+            expired.ExpirationDate = DateTime.Now.AddDays(-2);
+            var lastDay = TestData.NewResource(2);
+            lastDay.ExpirationDate = DateTime.Today;
+            c.Resources.AddRange(expired, lastDay);
+        });
+        var controller = NewController(1, "PublicActor");
+
+        var model = MatchModelFrom(controller.Matches(1, 0));
+
+        Assert.Equal(new[] { 2 }, MatchedIds(model));
     }
 
     [Fact]

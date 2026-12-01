@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Behov";
     var categories = ViewBag.Categories as List<H_st_2026_Gruppe_1.Models.Category> ?? new();
+    var needCategories = ViewBag.NeedCategories as List<H_st_2026_Gruppe_1.Models.Category> ?? categories;
     var incidents = ViewBag.Incidents as List<H_st_2026_Gruppe_1.Models.Incident> ?? new();
     var matchStatuses = ViewBag.NeedMatchStatuses
         as List<H_st_2026_Gruppe_1.Models.NeedMatchStatusViewModel>
@@ -36,11 +37,11 @@
             <label for="categoryFilter" class="form-label text-muted small fw-bold">Filtrer på kategori</label>
             <select name="category" id="categoryFilter" class="form-select">
                 <option value="">Alle kategorier</option>
-                @foreach (var category in categories)
+                @foreach (var category in needCategories)
                 {
                     <option value="@category.CategoryId"
                             selected="@(Context.Request.Query["category"] == category.CategoryId.ToString())">
-                        @category.CategoryName
+                        @CategoryLabelHelper.DisplayName(category.CategoryName)
                     </option>
                 }
             </select>
@@ -127,7 +128,7 @@
                         </div>
                         <div>
                             <dt><i class="bi bi-tag" aria-hidden="true"></i> Kategori</dt>
-                            <dd>@(need.CategoryInfo?.CategoryName ?? "Ikke oppgitt")</dd>
+                            <dd>@(need.CategoryInfo is null ? "Ikke oppgitt" : CategoryLabelHelper.DisplayName(need.CategoryInfo.CategoryName))</dd>
                         </div>
                         <div>
                             <dt><i class="bi bi-box-seam" aria-hidden="true"></i> Antall</dt>
@@ -162,13 +163,13 @@
                             <div class="summary-label">RESSURSER TILKNYTTET BEHOVET</div>
                             @foreach (var match in needMatches)
                             {
-                                var matchStatusText = match.Status == "accepted"
+                                var matchStatusText = match.Status == MatchStatus.Accepted
                                     ? "Tildelt"
                                     : "Vurderes";
-                                var matchStatusClass = match.Status == "accepted"
+                                var matchStatusClass = match.Status == MatchStatus.Accepted
                                     ? "status-assigned"
                                     : "status-under-review";
-                                var matchStatusIcon = match.Status == "accepted"
+                                var matchStatusIcon = match.Status == MatchStatus.Accepted
                                     ? "bi-check-circle-fill"
                                     : "bi-hourglass-split";
 
@@ -193,14 +194,24 @@
                     <div class="dashboard-card-footer">
                         @if (need.PublicActorId == currentUserId)
                         {
-                            <form class="dashboard-card-actions" asp-controller="Home" asp-action="DeleteNeed"
-                                  asp-route-id="@need.Id" method="post"
-                                  data-confirm="Er du sikker på at du vil slette dette behovet?">
-                                @Html.AntiForgeryToken()
-                                <a asp-controller="PublicActor" asp-action="NeedsIndex" asp-route-id="@need.Id"
-                                   class="btn btn-sm btn-primary">Rediger</a>
-                                <button type="submit" class="btn btn-sm btn-danger">Slett</button>
-                            </form>
+                            <div class="dashboard-card-actions">
+                                @if (need.Status == NeedStatus.Assigned)
+                                {
+                                    <form asp-controller="PublicActor" asp-action="ResolveNeed"
+                                          asp-route-id="@need.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-success">Marker som løst</button>
+                                    </form>
+                                }
+                                <form class="dashboard-card-actions" asp-controller="PublicActor" asp-action="DeleteNeed"
+                                      asp-route-id="@need.Id" method="post"
+                                      data-confirm="Er du sikker på at du vil slette dette behovet?">
+                                    @Html.AntiForgeryToken()
+                                    <a asp-controller="PublicActor" asp-action="NeedsIndex" asp-route-id="@need.Id"
+                                       class="btn btn-sm btn-primary">Rediger</a>
+                                    <button type="submit" class="btn btn-sm btn-danger">Slett</button>
+                                </form>
+                            </div>
                         }
                     </div>
                 </article>
@@ -246,6 +257,21 @@
                 document.getElementById('lngInput').value = longitude;
                 document.getElementById('posText').textContent =
                     'Valgt posisjon: bredde: ' + latitude.toFixed(5) + ', lengde: ' + longitude.toFixed(5);
+                window.resqReverseGeocode.lookup(latitude, longitude).then(placeName => {
+                    if (placeName) {
+                        document.getElementById('locationNameInput').value =
+                            placeName.replace(/^Nær\s+/, '');
+                    }
+                });
+            }
+        });
+        window.resqRegistration.bindAddressSearch('needForm', {
+            onPosition: (latitude, longitude) => {
+                document.getElementById('latInput').value = latitude;
+                document.getElementById('lngInput').value = longitude;
+                document.getElementById('posText').textContent =
+                    'Valgt posisjon: bredde: ' + latitude.toFixed(5) +
+                    ', lengde: ' + longitude.toFixed(5);
             }
         });
         const modalElement = document.getElementById('registrationModal');

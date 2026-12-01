@@ -2,7 +2,6 @@ using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Authorization;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using H_st_2026_Gruppe_1.Data;
@@ -20,6 +19,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 
 // Controllers and views (MVC). Every POST must have a valid antiforgery token (CSRF)
+// AuthorizeFilter: every page requires login, unless it is marked [AllowAnonymous]
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AuthorizeFilter());
@@ -38,14 +38,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Auth/Login";
         options.AccessDeniedPath = "/Auth/Login";
-        options.Events = new CookieAuthenticationEvents
-        {
-            OnRedirectToAccessDenied = async context =>
-            {
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                context.Response.Redirect("/Auth/Login");
-            }
-        };
         options.Cookie.HttpOnly = true;
         options.Cookie.IsEssential = true;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
@@ -72,6 +64,7 @@ builder.Services.AddIdentityCore<User>(options =>
 
 //Action-buttons written in program now use the MatchNeedLifecycle method
 builder.Services.AddScoped<MatchNeedLifecycle>();
+builder.Services.AddScoped<LocationRegionResolver>();
 builder.Services.AddHostedService<MatchLifecycleWorker>();
 
 var app = builder.Build();

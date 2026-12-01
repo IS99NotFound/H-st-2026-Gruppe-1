@@ -31,6 +31,7 @@ namespace H_st_2026_Gruppe_1.Models
 
         // Required by the database. Set in the controller, not in the form.
         public int PublicActorId { get; set; }
+        public int RegionId { get; set; }
         
         [Required(ErrorMessage = "Beskrivelse er påkrevd.")]
         [StringLength(1000, ErrorMessage = "Beskrivelsen kan ikke være lengre enn 1000 tegn.")]
@@ -48,6 +49,7 @@ namespace H_st_2026_Gruppe_1.Models
         [DataType(DataType.Date)]
         public DateTime? Deadline { get; set; }
 
+        [Required(ErrorMessage = "Stedsnavn er påkrevd.")]
         [StringLength(200, ErrorMessage = "Stedsnavn kan ikke være lengre enn 200 tegn.")]
         public string LocationName { get; set; } = string.Empty;
         
@@ -61,7 +63,7 @@ namespace H_st_2026_Gruppe_1.Models
         [Range(-180.0, 180.0, ErrorMessage = "Ugyldig lengdegrad.")]
         public double Longitude { get; set; }
 
-        public string Status { get; set; } = "new";
+        public string Status { get; set; } = NeedStatus.New;
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

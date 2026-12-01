@@ -17,6 +17,7 @@ public class ResourceEntryValidationTests
             PhoneNumber = "+47 90010101",
             CategoryId = 1,
             Description = "Traktor med frontlaster",
+            LocationName = "Kristiansand",
             Latitude = 58.1467,
             Longitude = 7.9956
         };
@@ -73,6 +74,7 @@ public class ResourceNeedValidationTests
             Category = 1,
             Description = "Strømbrudd i bygget",
             Quantity = 1,
+            LocationName = "Kristiansand",
             Latitude = 58.1467,
             Longitude = 7.9956
         };
@@ -112,45 +114,6 @@ public class ResourceNeedValidationTests
         need.Deadline = new DateTime(2026, 11, 9);
 
         Assert.True(ValidationHelper.HasErrorFor(need, nameof(ResourceNeed.Deadline)));
-    }
-}
-
-// ---------- ResourceViewModel (the resource form) ----------
-public class ResourceViewModelValidationTests
-{
-    private static ResourceViewModel ValidModel()
-    {
-        return new ResourceViewModel
-        {
-            Name = "Kari Hansen",
-            Phone = "kari@test.no",
-            Description = "Gravemaskin",
-            ResourceType = "Maskiner",
-            Latitude = 58.1,
-            Longitude = 7.9
-        };
-    }
-
-    [Theory]
-    [InlineData("kari@test.no")]
-    [InlineData("kari.hansen@firma.co.uk")]
-    public void Phone_ValidEmailOrPhoneNumber_IsAccepted(string value)
-    {
-        var model = ValidModel();
-        model.Phone = value;
-
-        Assert.False(ValidationHelper.HasErrorFor(model, nameof(ResourceViewModel.Phone)));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("abc")]
-    public void Phone_InvalidValue_IsRejected(string value)
-    {
-        var model = ValidModel();
-        model.Phone = value;
-
-        Assert.True(ValidationHelper.HasErrorFor(model, nameof(ResourceViewModel.Phone)));
     }
 }
 

@@ -1,8 +1,10 @@
+using H_st_2026_Gruppe_1.Models;
 using H_st_2026_Gruppe_1.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace H_st_2026_Gruppe_1.Services;
 
+// Keeps the status of needs, resources and matches in step with each other.
 public class MatchNeedLifecycle
 {
     private readonly AppDbContext _db;
@@ -15,9 +17,10 @@ public class MatchNeedLifecycle
     //Trying to lock a resource top a need. Return false if someone else already assign it.
     public bool TryReserveResource(int resourceId)
     {
+        // The check and the update happen in one query, so two needs cannot get the same resource.
         var rows = _db.Resources
-            .Where(r => r.Id == resourceId && r.Status == "available")
-            .ExecuteUpdate(s => s.SetProperty(r => r.Status, "unavailable"));
+            .Where(r => r.Id == resourceId && r.Status == ResourceStatus.Available)
+            .ExecuteUpdate(s => s.SetProperty(r => r.Status, ResourceStatus.Unavailable));
 
         return rows == 1;
     }
@@ -26,7 +29,7 @@ public class MatchNeedLifecycle
     public void ReleaseResource(int resourceId)
     {
         var stillAssigned = _db.MatchRecords
-            .Any(m => m.ResourceId == resourceId && m.Status == "accepted");
+            .Any(m => m.ResourceId == resourceId && m.Status == MatchStatus.Accepted);
 
         if (stillAssigned)
         {
@@ -34,8 +37,8 @@ public class MatchNeedLifecycle
         }
 
         _db.Resources
-            .Where(r => r.Id == resourceId && r.Status == "unavailable")
-            .ExecuteUpdate(s => s.SetProperty(r => r.Status, "available"));
+            .Where(r => r.Id == resourceId && r.Status == ResourceStatus.Unavailable)
+            .ExecuteUpdate(s => s.SetProperty(r => r.Status, ResourceStatus.Available));
             
     } 
 
@@ -43,7 +46,7 @@ public class MatchNeedLifecycle
     public void RefreshNeedStatus(int needId)
     {
         var need = _db.Needs.Find(needId);
-        if (need == null || need.Status is not ("new" or "under_review" or "assigned"))
+        if (need == null || !NeedStatus.Open.Contains(need.Status))
         {
             return;
         }
@@ -53,15 +56,15 @@ public class MatchNeedLifecycle
             .Select(m => m.Status)
             .ToList();
 
-        need.Status = statuses.Contains("accepted") ? "assigned"
-            : statuses.Contains("proposed") ? "under_review"
-            : "new";
+        need.Status = statuses.Contains(MatchStatus.Accepted) ? NeedStatus.Assigned
+            : statuses.Contains(MatchStatus.Proposed) ? NeedStatus.UnderReview
+            : NeedStatus.New;
         _db.SaveChanges();
     }
 
 
     //Will mark a need as resolved, and close and free a need
-    public void CloseNeed(int needId, string needStatus = "resolved")
+    public void CloseNeed(int needId, string needStatus = NeedStatus.Resolved)
     {
         var need= _db.Needs.Find(needId);
         if (need == null)
@@ -72,24 +75,25 @@ public class MatchNeedLifecycle
         need.Status = needStatus;
         _db.SaveChanges();
 
-        CompleteAcceptedMatches(_db.MatchRecords.Where(m => m.NeedId == needId && m.Status == "accepted"));
+        CompleteAcceptedMatches(_db.MatchRecords.Where(m => m.NeedId == needId && m.Status == MatchStatus.Accepted));
     }
 
-    //Removes the matches from Needs, (fremmednøkkel)
-    public void RemoveMatchesFromNeed(int needId)
+    //A withdrawn resource can no longer be assigned or requested
+    public void WithdrawMatches(int resourceId)
     {
-        var records = _db.MatchRecords.Where(m => m.NeedId == needId).ToList();
-        var assignedResourceIds = records
-            .Where(m => m.Status == "accepted")
-            .Select(m => m.ResourceId)
+        var records = _db.MatchRecords
+            .Where(m => m.ResourceId == resourceId
+                    && (m.Status == MatchStatus.Accepted || m.Status == MatchStatus.Proposed))
             .ToList();
-
-        _db.MatchRecords.RemoveRange(records);
+        foreach (var record in records)
+        {
+            record.Status = MatchStatus.Declined;
+        }
         _db.SaveChanges();
 
-        foreach (var resourceId in assignedResourceIds)
+        foreach (var record in records)
         {
-            ReleaseResource(resourceId);
+            RefreshNeedStatus(record.NeedId);
         }
     }
 
@@ -97,33 +101,35 @@ public class MatchNeedLifecycle
     public int ReleaseFinishedAssignments()
     {
         var now = DateTime.Now;
+        var today = DateTime.Today;
 
+        //A deadline without a time (00:00) lasts the whole day
         var expiredNeeds = _db.Needs
-            .Where(n => n.Deadline != null && n.Deadline < now
-                    && (n.Status == "new" || n.Status == "under_review" || n.Status == "assigned"))
+            .Where(n => n.Deadline != null && n.Deadline < now && n.Deadline != today
+                    && NeedStatus.Open.Contains(n.Status))
             .ToList();
         foreach (var need in expiredNeeds)
         {
-            need.Status = "resolved";
+            need.Status = NeedStatus.Resolved;
         }
         _db.SaveChanges();
 
         var finished = _db.MatchRecords
-            .Where(m => m.Status == "accepted")
+            .Where(m => m.Status == MatchStatus.Accepted)
             .Join(_db.Needs, m => m.NeedId, n => n.Id, (m, n) => new { Match = m, Need = n })
-            .Where(x => x.Need.Status == "resolved" || x.Need.Status == "cancelled")
+            .Where(x => NeedStatus.Closed.Contains(x.Need.Status))
             .Select(x => x.Match);
 
         return CompleteAcceptedMatches(finished);
     }
 
     //Accepted -> completed (memory remains), then the resource is "released"
-    private int CompleteAcceptedMatches(IQueryable<Models.MatchRecord> query)
+    private int CompleteAcceptedMatches(IQueryable<MatchRecord> query)
     {
         var records = query.ToList();
         foreach (var record in records)
         {
-            record.Status = "completed";
+            record.Status = MatchStatus.Completed;
         }
         _db.SaveChanges();
 

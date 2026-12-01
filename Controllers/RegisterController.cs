@@ -44,7 +44,7 @@ public class RegisterController : Controller
             ModelState.AddModelError(nameof(model.OrganizationId), "Velg en organisasjon for offentlige aktører.");
         }
 
-        // Every role can be chosen for now
+        // Every role can be chosen in Development. Otherwise only resource providers can register.
         if (!_env.IsDevelopment() && model.Role != IdentityUserRole.CivilianProvider)
         {
             ModelState.AddModelError(nameof(model.Role), "Bare ressursleverandører kan registrere seg.");
@@ -115,8 +115,6 @@ public class RegisterController : Controller
                     OrganizationId = model.OrganizationId
                 });
                 break;
-
-                // Administrator only needs the User row
         }
 
         await _db.SaveChangesAsync();
