@@ -3,7 +3,7 @@ using H_st_2026_Gruppe_1.Data;
 
 namespace H_st_2026_Gruppe_1.Helpers;
 
-// Finner den innloggede brukeren og organisasjonen til brukeren.
+// Finds the logged in user and the organization of the user.
 public static class CurrentUserHelper
 {
     public static int? GetUserId(this ClaimsPrincipal user)
@@ -21,7 +21,7 @@ public static class CurrentUserHelper
             .FirstOrDefault();
     }
 
-    // Alle offentlige aktører i organisasjonen
+    // All public actors in the organization
     public static HashSet<int> GetOrganizationMemberIds(this AppDbContext db, int? organizationId)
     {
         return db.PublicActors

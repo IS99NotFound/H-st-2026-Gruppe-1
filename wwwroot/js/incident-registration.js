@@ -1,3 +1,4 @@
+// The popup for registering an incident, with a map for choosing the position.
 (() => {
     const modal = document.querySelector('[data-incident-registration-modal]');
     const mapElement = document.getElementById('incident-registration-map');

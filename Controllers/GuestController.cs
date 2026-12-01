@@ -7,9 +7,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace H_st_2026_Gruppe_1.Controllers;
 
+// Public map for users that are not logged in.
 [AllowAnonymous]
 public class GuestController : Controller
 {
+    // Center point of each county, used to place the markers.
     private static readonly IReadOnlyDictionary<string, (double Latitude, double Longitude)> RegionCenters =
         new Dictionary<string, (double Latitude, double Longitude)>(StringComparer.OrdinalIgnoreCase)
         {
@@ -24,7 +26,10 @@ public class GuestController : Controller
             ["Vestfold"] = (59.3, 10.25),
             ["Vestland"] = (60.75, 6.3),
             ["Østfold"] = (59.35, 11.4),
-            ["Svalbard"] = (78.2, 15.6)
+            ["Akershus"] = (60.0, 11.3),
+            ["Buskerud"] = (60.4, 9.4),
+            ["Telemark"] = (59.4, 8.6),
+            ["Finnmark"] = (70.1, 25.0)
         };
 
     private readonly AppDbContext _db;
@@ -34,13 +39,14 @@ public class GuestController : Controller
         _db = db;
     }
 
+    // Guests only see incident type and county, not the exact position or description.
     [HttpGet]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Index()
     {
         var incidents = _db.Incidents
             .AsNoTracking()
-            .Where(incident => incident.Status == "active")
+            .Where(incident => incident.Status == IncidentStatus.Active)
             .Join(
                 _db.Regions,
                 incident => incident.RegionId,
@@ -67,7 +73,7 @@ public class GuestController : Controller
                     Id = index + 1,
                     Title = IncidentTypeHelper.DisplayName(incident.IncidentType) + " i " + incident.RegionName,
                     Description = null,
-                    Status = "active",
+                    Status = IncidentStatus.Active,
                     Category = IncidentTypeHelper.DisplayName(incident.IncidentType),
                     LocationName = incident.RegionName,
                     ColorKey = "public-team",

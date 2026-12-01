@@ -137,8 +137,8 @@ else
                                 {
                                     "Critical" => "Akutt behov",
                                     "Planned" => "Planlagt behov",
-                                    _ when item.Type == "resource" && item.Status == "available" => "Tilgjengelig ressurs",
-                                    _ when item.Type == "resource" && item.Status == "withdrawn" => "Trukket tilbake",
+                                    _ when item.Type == "resource" && item.Status == ResourceStatus.Available => "Tilgjengelig ressurs",
+                                    _ when item.Type == "resource" && item.Status == ResourceStatus.Withdrawn => "Trukket tilbake",
                                     _ when item.Type == "resource" => "Utilgjengelig ressurs",
                                     _ when item.Type == "incident" => "Hendelse",
                                     _ => "Offentlig aktør"

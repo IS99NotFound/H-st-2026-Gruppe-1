@@ -13,6 +13,7 @@ public sealed record LocationRegionResult(bool IsValid, int? RegionId, string? E
     public static LocationRegionResult Valid(int regionId) => new(true, regionId, null);
 }
 
+// Finds the county for a map position by using Nominatim (OpenStreetMap).
 public sealed class LocationRegionResolver
 {
     private readonly IHttpClientFactory _httpClientFactory;
@@ -24,11 +25,13 @@ public sealed class LocationRegionResolver
         _db = db;
     }
 
+    // Returns an error message if the position is outside Norway or the lookup fails.
     public async Task<LocationRegionResult> ResolveAsync(
         double latitude,
         double longitude,
         CancellationToken cancellationToken = default)
     {
+        // Rough check for Norway before the external service is called.
         if (latitude is < 57.5 or > 71.5 || longitude is < 4 or > 32)
         {
             return LocationRegionResult.Invalid("Lokasjonen må være i Norge.");
@@ -97,11 +100,13 @@ public sealed class LocationRegionResolver
         }
     }
 
+    // Synchronous version used by the controllers.
     public LocationRegionResult Resolve(double latitude, double longitude)
     {
         return ResolveAsync(latitude, longitude).GetAwaiter().GetResult();
     }
 
+    // Converts the ISO county code to the name used in the Region table.
     private static string? RegionNameFromCode(string? code)
     {
         return code?.ToUpperInvariant() switch

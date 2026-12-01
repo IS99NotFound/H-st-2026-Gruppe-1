@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace H_st_2026_Gruppe_1.Tests;
 
-// Tests for IncidentsController: creating, editing, resolving and reactivating incidents (hendelser).
+// Tests for IncidentsController: creating, editing, resolving and reactivating incidents.
 public class IncidentsControllerTests : IDisposable
 {
     private readonly TestDb _db = new TestDb();
