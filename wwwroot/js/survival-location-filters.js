@@ -7,7 +7,6 @@
         console.error("Kart ble ikke funnet.");
         return;
     }
-    
     const status = document.getElementById("survival-filter-status");
     const markers = L.layerGroup().addTo(map);
 

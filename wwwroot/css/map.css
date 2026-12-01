@@ -554,7 +554,6 @@ html[data-theme="light"] .layers-menu-control.leaflet-control-layers-expanded {
 .resq-cluster--incident {
     background: #ef6c00;
 }
-
 /* Cluster with several types (needs, resources and incidents mixed) */
 .resq-cluster--mixed {
     background: #37474f;
