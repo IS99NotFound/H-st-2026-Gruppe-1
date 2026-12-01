@@ -48,7 +48,7 @@
                         <td class="report-column-description">@need.Description</td>
                         <td class="report-column-location">@need.RegionName</td>
                         <td class="report-column-location">@need.LocationName</td>
-                        <td class="report-column-location">@need.Priority.ToString()</td>
+                        <td class="report-column-location">@(need.Priority.ToString() == "Critical" ? "Akutt" : "Planlagt")</td>
                         <td class="report-column-location">@need.Email</td>
                         <td class="report-column-location">@need.PhoneNumber</td>
                         <td class="report-column-location">@StatusLabelHelper.DisplayName(need.Status)</td>

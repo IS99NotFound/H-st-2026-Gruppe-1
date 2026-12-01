@@ -2,6 +2,7 @@ namespace H_st_2026_Gruppe_1.Helpers;
 
 using H_st_2026_Gruppe_1.Models;
 
+// Translates the status values in the database to Norwegian text.
 public static class StatusLabelHelper
 {
     public static string DisplayName(string? status) => status switch

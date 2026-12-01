@@ -136,7 +136,7 @@
 
                     @if (canManageIncidents &&
                         Model.EditableIncidentOwnerIds.Contains(incident.PublicActorId) &&
-                        incident.Status == IncidentStatus.Resolved)
+                        incident.Status == IncidentStatus.Active)
                     {
                         <div class="dashboard-card-footer incident-card-footer">
                             <a asp-controller="Incidents" asp-action="Index"
@@ -178,7 +178,7 @@
                                      data-longitude="@incident.Longitude">
                                 <div class="dashboard-card-header">
                                     <h2>@incident.Title</h2>
-                                    <span class="incident-status incident-status-resolved">@incident.Status</span>
+                                    <span class="incident-status incident-status-resolved">@StatusLabelHelper.DisplayName(incident.Status)</span>
                                 </div>
 
                                 @if (!string.IsNullOrWhiteSpace(incident.Description))

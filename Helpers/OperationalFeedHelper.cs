@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace H_st_2026_Gruppe_1.Helpers;
 
-// Lager radene i den operative oversikten.
+// Creates the rows in the operational feed.
 public static class OperationalFeedHelper
 {
     public static List<OperationalFeedItem> GetResourceItems(IQueryable<ResourceEntry> resources)

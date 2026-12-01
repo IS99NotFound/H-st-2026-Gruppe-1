@@ -33,6 +33,8 @@ public class HomeController : Controller
             .ToList();
     }
 
+    // The map page for providers. With an id, the edit form is filled with that resource.
+    // Providers can only open their own resources.
     [HttpGet]
     [Authorize(Roles = "CivilianProvider")]
     public IActionResult Index(int? id)
@@ -135,6 +137,7 @@ public class HomeController : Controller
             return View("Index", resource);
         }
 
+        // The county is found from the map position. The resolver is only null in tests.
         var location = _locationRegionResolver is null
             ? LocationRegionResult.Valid(DemoDefaults.RegionId)
             : _locationRegionResolver.Resolve(resource.Latitude!.Value, resource.Longitude!.Value);
@@ -196,6 +199,7 @@ public class HomeController : Controller
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 
+    // The resource is not deleted from the database. It is marked as withdrawn to keep the match history.
     [HttpPost]
     [Authorize(Roles = "CivilianProvider")]
     [ValidateAntiForgeryToken]

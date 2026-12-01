@@ -19,6 +19,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 
 // Controllers and views (MVC). Every POST must have a valid antiforgery token (CSRF)
+// AuthorizeFilter: every page requires login, unless it is marked [AllowAnonymous]
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AuthorizeFilter());

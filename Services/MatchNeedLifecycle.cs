@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace H_st_2026_Gruppe_1.Services;
 
+// Keeps the status of needs, resources and matches in step with each other.
 public class MatchNeedLifecycle
 {
     private readonly AppDbContext _db;
@@ -16,6 +17,7 @@ public class MatchNeedLifecycle
     //Trying to lock a resource top a need. Return false if someone else already assign it.
     public bool TryReserveResource(int resourceId)
     {
+        // The check and the update happen in one query, so two needs cannot get the same resource.
         var rows = _db.Resources
             .Where(r => r.Id == resourceId && r.Status == ResourceStatus.Available)
             .ExecuteUpdate(s => s.SetProperty(r => r.Status, ResourceStatus.Unavailable));

@@ -9,7 +9,7 @@
         MatchStatus.Declined or NeedStatus.Rejected => "status-rejected",
         MatchStatus.Completed or NeedStatus.Resolved => "status-completed",
         ResourceStatus.Available => "status-available",
-        ResourceStatus.Unavailable => "status-unavailable",
+        ResourceStatus.Unavailable or ResourceStatus.Withdrawn => "status-unavailable",
         NeedStatus.New => "status-new",
         _ => ""
     };

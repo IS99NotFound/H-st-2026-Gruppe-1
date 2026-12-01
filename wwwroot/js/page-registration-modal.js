@@ -32,6 +32,7 @@
                 .then(response => response.ok ? response.text() : Promise.reject())
                 .then(html => {
                     status.hidden = true;
+                    // The HTML is a Razor partial view from our own server, where user text is already encoded.
                     body.insertAdjacentHTML('afterbegin', html);
                     initializeRegistrationForm(type);
                 })
