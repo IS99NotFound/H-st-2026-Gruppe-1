@@ -25,8 +25,8 @@
             <label for="statusFilter" class="form-label text-muted small fw-bold">Filtrer på status</label>
             <select name="status" id="statusFilter" class="form-select">
                 <option value="" selected="@(Context.Request.Query["status"].ToString() == "")">Alle</option>
-                <option value="active" selected="@(Context.Request.Query["status"] == "active")">Aktive</option>
-                <option value="resolved" selected="@(Context.Request.Query["status"] == "resolved")">Løste</option>
+                <option value="@IncidentStatus.Active" selected="@(Context.Request.Query["status"] == IncidentStatus.Active)">Aktive</option>
+                <option value="@IncidentStatus.Resolved" selected="@(Context.Request.Query["status"] == IncidentStatus.Resolved)">Løste</option>
             </select>
         </div>
 
@@ -81,9 +81,9 @@
     }
 
     @{
-        var activeIncidents = Model.Incidents.Where(incident => incident.Status == "active").ToList();
-        var resolvedIncidents = Model.Incidents.Where(incident => incident.Status == "resolved").ToList();
-        var showingResolvedOnly = Context.Request.Query["status"] == "resolved";
+        var activeIncidents = Model.Incidents.Where(incident => incident.Status == IncidentStatus.Active).ToList();
+        var resolvedIncidents = Model.Incidents.Where(incident => incident.Status == IncidentStatus.Resolved).ToList();
+        var showingResolvedOnly = Context.Request.Query["status"] == IncidentStatus.Resolved;
     }
 
     @if (Model.Incidents == null || !Model.Incidents.Any())
@@ -109,7 +109,7 @@
                          data-longitude="@incident.Longitude">
                     <div class="dashboard-card-header">
                         <h2>@incident.Title</h2>
-                        <span class="incident-status @(incident.Status == "active" ? "incident-status-active" : "incident-status-resolved")">
+                        <span class="incident-status @(incident.Status == IncidentStatus.Active ? "incident-status-active" : "incident-status-resolved")">
                             @StatusLabelHelper.DisplayName(incident.Status)
                         </span>
                     </div>
@@ -136,7 +136,7 @@
 
                     @if (canManageIncidents &&
                         Model.EditableIncidentOwnerIds.Contains(incident.PublicActorId) &&
-                        incident.Status == "active")
+                        incident.Status == IncidentStatus.Active)
                     {
                         <div class="dashboard-card-footer incident-card-footer">
                             <a asp-controller="Incidents" asp-action="Index"

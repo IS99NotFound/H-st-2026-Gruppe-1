@@ -103,9 +103,9 @@ public class ResourcesController : Controller
             matchStatus = (from match in _db.MatchRecords
                 join need in _db.Needs on match.NeedId equals need.Id
                 where resourceIds.Contains(match.ResourceId)
-                    && (match.Status == "accepted" || match.Status == "assigned"
-                        || (match.Status == "proposed"
-                            && need.Status != "resolved" && need.Status != "cancelled"
+                    && (match.Status == MatchStatus.Accepted
+                        || (match.Status == MatchStatus.Proposed
+                            && !NeedStatus.Closed.Contains(need.Status)
                             && (need.Deadline == null || need.Deadline >= today)))
                 select new ResourceMatchStatusViewModel()
                 {
@@ -174,7 +174,7 @@ public class ResourcesController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult RespondToMatch(int resourceId, int needId, string answer)
     {
-        if (answer is not ("accepted" or "declined"))
+        if (answer is not (MatchStatus.Accepted or MatchStatus.Declined))
         {
             return BadRequest();
         }
@@ -205,13 +205,13 @@ public class ResourcesController : Controller
             return NotFound();
         }
 
-        if (record.Status != "proposed")
+        if (record.Status != MatchStatus.Proposed)
         {
             TempData["ResourceError"] = "Denne forespørselen kan ikke lenger besvares.";
             return RedirectToAction("Index");
         }
 
-        if (need.Status is "resolved" or "cancelled"
+        if (NeedStatus.IsClosed(need.Status)
             || need.Deadline.HasValue && need.Deadline.Value < DateTime.Now)
         {
             TempData["ResourceError"] = "Behovet er lukket eller fristen har gått ut.";
@@ -219,7 +219,7 @@ public class ResourcesController : Controller
         }
 
         // Lock the resource first. It fails if the resource is taken or withdrawn.
-        if (answer == "accepted" && !_lifecycle.TryReserveResource(resourceId))
+        if (answer == MatchStatus.Accepted && !_lifecycle.TryReserveResource(resourceId))
         {
             TempData["ResourceError"] = "Ressursen er ikke ledig. Den er allerede tildelt et annet behov, eller trukket tilbake.";
             return RedirectToAction("Index");
@@ -231,7 +231,7 @@ public class ResourcesController : Controller
 
         _lifecycle.RefreshNeedStatus(needId);
 
-        TempData["SuccessMessage"] = answer == "accepted"
+        TempData["SuccessMessage"] = answer == MatchStatus.Accepted
             ? "Du har godtatt forespørselen. Ressursen er nå tildelt."
             : "Du har avslått forespørselen.";
         return RedirectToAction("Index");

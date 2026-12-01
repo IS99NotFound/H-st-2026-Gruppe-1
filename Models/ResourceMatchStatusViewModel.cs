@@ -10,7 +10,7 @@ public class ResourceMatchStatusViewModel
     public NeedPriorityEnum NeedPriority { get; set; }
     public string NeedEmail { get; set; } = "";
     public string NeedPhone { get; set; } = "";
-    public string Status { get; set; }
+    public string Status { get; set; } = " ";
     public string? Comment { get; set; }
     
 }

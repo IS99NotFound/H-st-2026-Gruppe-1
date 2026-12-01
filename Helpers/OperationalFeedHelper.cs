@@ -22,7 +22,7 @@ public static class OperationalFeedHelper
                 Status = resource.Status,
                 Category = resource.Category?.CategoryName,
                 LocationName = resource.LocationName,
-                ColorKey = resource.Status == "available"
+                ColorKey = resource.Status == ResourceStatus.Available
                     ? "available-resource"
                     : "unavailable-resource",
                 Latitude = resource.Latitude ?? 0,
@@ -37,7 +37,7 @@ public static class OperationalFeedHelper
         var editableOwnerIds = db.GetOrganizationMemberIds(organizationId);
 
         return db.Incidents
-            .Where(incident => incident.Status == "active")
+            .Where(incident => incident.Status == IncidentStatus.Active)
             .AsEnumerable()
             .Select(incident => new OperationalFeedItem
             {

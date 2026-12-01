@@ -177,7 +177,7 @@ public class HomeController : Controller
         }
         else
         {
-            resource.Status = "available";
+            resource.Status = ResourceStatus.Available;
             resource.ProviderId = currentUserId.Value;
             resource.RegionId = location.RegionId!.Value;
             resource.RegisteredAt = DateTime.Now;
@@ -223,7 +223,7 @@ public class HomeController : Controller
             return Forbid();
         }
         
-        resource.Status = "withdrawn";
+        resource.Status = ResourceStatus.Withdrawn;
         await _db.SaveChangesAsync();
         _lifecycle.WithdrawMatches(resource.Id);
         TempData["SuccessMessage"] = "Ressursen er trukket tilbake. Den er ikke lenger tilgjengelig, og matchhistorikken er bevart.";

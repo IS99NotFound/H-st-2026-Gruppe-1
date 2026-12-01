@@ -46,7 +46,7 @@ public class GuestController : Controller
     {
         var incidents = _db.Incidents
             .AsNoTracking()
-            .Where(incident => incident.Status == "active")
+            .Where(incident => incident.Status == IncidentStatus.Active)
             .Join(
                 _db.Regions,
                 incident => incident.RegionId,
@@ -73,7 +73,7 @@ public class GuestController : Controller
                     Id = index + 1,
                     Title = IncidentTypeHelper.DisplayName(incident.IncidentType) + " i " + incident.RegionName,
                     Description = null,
-                    Status = "active",
+                    Status = IncidentStatus.Active,
                     Category = IncidentTypeHelper.DisplayName(incident.IncidentType),
                     LocationName = incident.RegionName,
                     ColorKey = "public-team",
