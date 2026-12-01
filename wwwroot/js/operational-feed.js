@@ -95,7 +95,7 @@
                 html: `<span class="resq-map-marker resq-map-marker--${colorKey}"></span>`,
                 iconSize: [18, 18],
                 iconAnchor: [9, 9]
-            });
+              });
 
             // resqKind is used to color the cluster when all its points have the same type.
             markers.push(
