@@ -195,8 +195,18 @@ Det responsive oppsettet er laget med CSS media queries og fleksible høyder og 
 
 Navigasjonen bruker Bootstrap Icons for å gjøre knappene og sidene lettere å kjenne igjen.
 
-## Testbrukere
-Testbrukerne opprettes av database/seed-demo.sql når databasen initieres for første gang. Disse er ment for lokal testing og demonstrasjon. I tillegg inneholder database/seed-demo.sql 15 ekstra brukerkontoer. Disse er opprettet som plassholdere for eventuelle fremtidige brukere, og er ikke ment som egne testbrukere. Alle disse kontoene har passordet hv07.
+## Brukerregistrering, innlogging og sikkerhet
+
+ResQ har to gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. MVC-handlinger krever innlogging som standard. Login, registrering og gjestesiden er åpne uten innlogging, mens utvalgte handlinger krever en bestemt rolle.
+
+Registrering oppretter en bruker gjennom ASP.NET Core Identity, som lagrer passordet som en hash. Appen oppretter også en profil for rollen og sender brukeren tilbake til login; registrering logger ikke inn brukeren automatisk. Ved innlogging kontrolleres passordet før et sekssifret kodesteg. Koden lagres i minnet i opptil fem minutter og kan prøves tre ganger. Den vises i samme nettleser, så dette er en demo av et ekstra steg – ikke reell tofaktorautentisering. Godkjent innlogging oppretter en `HttpOnly`-cookie med bruker- og rolleopplysninger. `PublicActor` sendes til sitt dashboard, mens `CivilianProvider` sendes til Home-siden.
+
+POST-forespørsler valideres også med antiforgery-token. I Compose-oppsettet kjører appen i `Development`, der selvregistrering som `PublicActor` er tillatt; utenfor dette miljøet kan brukere bare registrere seg som `CivilianProvider`. 
+
+## Midlertidige demokontoer – kun lokal testing
+
+Kontoene under kommer fra `database/seed-demo.sql` og er ment for lokal testing og presentasjon, ikke som personlige kontoer eller passord som bør gjenbrukes. MariaDB starter seed-scriptet når en tom datavolum initialiseres. Fordi datavolumet er persistent, vil vanlige omstarter beholde kontoene, og endringer i seed-scriptet oppdaterer ikke en eksisterende database automatisk. Verdiene i tabellen er offentlige demoverdier, ikke hemmeligheter.
+
 | Brukernavn | Rolle | Organisasjon | Passord |
 |---|---|---|---|
 | `hv07` | Offentlig aktør | 1 | `hv07` |
