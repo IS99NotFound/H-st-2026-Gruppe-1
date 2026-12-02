@@ -9,8 +9,8 @@ Webapplikasjonen er en ASP.NET Core MVC-applikasjon som kjøres i en Docker-cont
 ### Forutsetninger
 
 - Docker Desktop må være installert og kjøre.
-- Lokal kopi av repository er installert.
-- .NET 10 SDK (net10.0)
+- Lokal kopi av repository: `git clone https://github.com/IS99NotFound/H-st-2026-Gruppe-1.git`
+- .NET 10 SDK (kun hvis man kjører fra IDE eller med dotnet run)
 - Maskinen må ha tilgang til internett første gang prosjektet bygges, fordi Docker
     henter .NET-images og NuGet-pakker.
 - Nettleseren må i tillegg ha internettilgang for å laste data fra blant annet Leaflet, OpenStreetMap, Overpass API og Nominatim.
@@ -31,6 +31,8 @@ Med docker kjørende og repository nedlastet er du klar for å kjøre applikasjo
 
 Applikasjonen skal nå ha startet og være tilgjengelig i nettleser på http://localhost:5220/ hvis du kjørte kommando i terminal, eller https://localhost:7169/ hvis du trykket på debug.
 Ressurser, behov, brukere og tilhørende informasjon lagres i MariaDB-databasen din i docker. Webapplikasjonen kommuniserer med databasen for å hente og lagre data. Dataene blir bevart selv om webcontaineren starter på nytt, så lenge databasen og dataen ikke slettes.
+
+Det enkleste er å starte alt i Docker med `docker compose up --build`. Applikasjonen åpnes da på http://localhost:8081/. Denne veien trenger ikke .NET SDK.
 
 ### Oppdatere etter database endringer i Github
 
@@ -62,7 +64,7 @@ MVC rammeverket består av Models, Views og Controllers, hvor hver del har sitt 
 Et view er det brukeren ser og samhandler med i nettleseren. Det består av HTML markup og dynamisk innhold som sendes til nettleseren. En controller kan returnere en view som viser informasjon til brukeren.
 Til sist har vi Model som representerer dataen som brukes i webapplikasjonen. Den kan blant annet inneholde egenskaper for dataene og regler for validering. I webapplikasjonen brukes modeller og viewmodeller til å overføre og håndtere data mellom ulike deler av systemet. I webapplikasjonen brukes modeller til å representere informasjonen som systemet jobber med. 
 
-ResourceEntry representerer en ressurs som registreres i systemet. Når informasjonen skal lagres eller hentes, kommuniserer den med MariaDB-databasen. 
+ResourceEntry representerer en ressurs som registreres i systemet. Når informasjonen skal lagres eller hentes, går det via AppDbContext til MariaDB-databasen. 
 Sammen gjør disse komponentene at webapplikasjonen får en tydelig struktur, hvor presentasjon, håndtering av forespørsler og data er delt opp i separate deler (Walther, 2022).
 
 ## Hvordan data flyter gjennom systemet (eksempel fra koden)
@@ -201,13 +203,13 @@ Navigasjonen bruker Bootstrap Icons for å gjøre knappene og sidene lettere å 
 
 ## Oversikt over funksjoner, navigasjon og roller
 
-ResQ kobler ressurser fra ressursleverandører med behov fra offentlige aktører. Systemet har to brukerroller. I tillegg kan åpne et begrenset kart som en gjest.
+ResQ kobler ressurser fra ressursleverandører med behov fra offentlige aktører. Systemet har to brukerroller. I tillegg kan man åpne et begrenset kart som gjest.
 
 ### Roller
 
 | Rolle | Beskrivelse | Startside |
 |---|---|---|
-| Gjest | Ikke innlogget. ser type og fylke for aktive hendelser, men kan ikke se beskrivelsen eller den nøyaktige posisjonen. | `/Guest` |
+| Gjest | Ikke innlogget. Ser type og fylke for aktive hendelser, men kan ikke se beskrivelsen eller den nøyaktige posisjonen. | `/Guest` |
 | Ressursleverandør (`CivilianProvider`) | Registrerer ressurser og svarer på forslagene til en offentlig aktør. | `/Home/Index` |
 | Offentlig aktør (`PublicActor`) | Tilhører en organisasjon. Registrerer behov og hendelser, og kan sende forslag om å matche ressurser som passer. | `/PublicActor/DashboardIndex` |
 
@@ -254,7 +256,7 @@ Et behov må knyttes til en hendelse når det opprettes. Behov og ressurser blir
 - Alle rollene kan bytte mellom standardkart, topografisk kart og flyfoto, vise egen posisjon og måle avstanden mellom to punkter. Egen posisjon krever at nettleseren får tilgang til posisjon.
 - Gjester og ressursleverandører kan filtrere survival locations på kartet.
 - Offentlige aktører kan filtrere ressurser etter kategori.
-- Innloggede brukere kan søke og filtrere etter type og avstand i operativ oversikt menyen til venstre for kartet. På mobil-layot finnes den nederst på skjermen.
+- Innloggede brukere kan søke og filtrere etter type og avstand i operativ oversikt menyen til venstre for kartet. På mobil-layout finnes den nederst på skjermen.
 - Innloggede brukere får en forklaring for fargekodene nederst til høyre i kartet. Rød er akutt behov, gul er planlagt behov, grønn er tilgjengelig ressurs og blå er offentlig aktør. Hendelser vises som blå.
 
 ### Behov til matching
@@ -262,12 +264,12 @@ Et behov må knyttes til en hendelse når det opprettes. Behov og ressurser blir
 1. Offentlig aktør registrerer et behov. Status er **Ny**.
 2. Under matching vises tilgjengelige ressurser i samme kategori, sortert etter avstand. Søkeradiusen kan endres.
 3. Offentlig aktør sender et forslag. Behovet får da statusen **Vurderes**.
-4. Ressursleverandøren velger **Godta** eller **Avslå** på ressursen. Når forslaget er godtat blir behovet **Tildelt** og ressursen utilgjengelig. Hvis forslaget blir avslåt blir behovet **Ny** igjen.
+4. Ressursleverandøren velger **Godta** eller **Avslå** på ressursen. Når forslaget er godtat blir behovet **Tildelt** og ressursen utilgjengelig. Hvis forslaget blir avslått blir behovet **Ny** igjen.
 5. Når behovet løses, slettes eller fristen går ut, avsluttes matchingen og ressursen blir tilgjengelig igjen.
 
 ### Innlogging og tilgangskontroll
 
-Innlogging blir gjort med brukernavn, passord og en sekssifret 2FA kode. Koden vises på skjermen i demoen. Den varer i 5 minutter, kan brukes en gang og tillater kun 3 forsøk. Kontoen blir midlertidig låst etter 10 innloggings forsøk. Innlogging varer i åtte timer, og fornyes ved bruk.
+Innlogging blir gjort med brukernavn, passord og en sekssifret 2FA kode. Koden vises på skjermen i demoen. Den varer i 5 minutter, kan brukes en gang og tillater kun 3 forsøk. Kontoen blir midlertidig låst etter 10 innloggingsforsøk. Innlogging varer i åtte timer, og fornyes ved bruk.
 
 Alle sidene med unntak av innlogging, registrering og gjestekart, krever innlogging. Tilgang kontrolleres av serveren med roller, eierskap og organisasjon. Hvis en bruker åpner en side som krever en annen rolle, sendes de tilbake til sin egen startsiden.
 
@@ -278,6 +280,8 @@ ResQ har gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. 
 Registrering oppretter en bruker gjennom ASP.NET Core Identity, som lagrer passordet som en hash. Appen oppretter også en profil for rollen og sender brukeren tilbake til login; registrering logger ikke inn brukeren automatisk. Ved innlogging kontrolleres passordet før et sekssifret kodesteg. Koden lagres i minnet i opptil fem minutter og kan prøves tre ganger. Den vises i samme nettleser, så dette er en demo av et ekstra steg – ikke reell tofaktorautentisering. Godkjent innlogging oppretter en `HttpOnly`-cookie med bruker- og rolleopplysninger. `PublicActor` sendes til sitt dashboard, mens `CivilianProvider` sendes til Home-siden.
 
 POST-forespørsler valideres også med antiforgery-token. I Compose-oppsettet kjører appen i `Development`, der selvregistrering som `PublicActor` er tillatt; utenfor dette miljøet kan brukere bare registrere seg som `CivilianProvider`. 
+
+En gjennomgang av sikkerheten ligger i [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
 
 ## Midlertidige demokontoer – kun lokal testing
 
@@ -298,7 +302,7 @@ Passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke 
 ## Enhetstester
 Enhetstestene ligger i prosjektet `H-st-2026-Gruppe-1.Tests`. Testprosjektet bruker:
 - xUnit som testrammeverk.
-- Moq til å simulere avhenigheter.
+- Moq til å simulere avhengigheter.
 - SQLite i minnet for tester som trenger database.
 Testene bruker ikke den kjørende MariaDB-databasen og krever derfor ikke at Docker er startet.
 
@@ -318,8 +322,8 @@ Enhetstestene er organisert i 15 testklasser som dekker sentrale deler av applik
 | AuthControllerTests | Innlogging, ugyldig passord, låste kontoer, tofaktorsteg og utlogging. |
 | RegisterControllerTests | Registrering og rollebegrensninger |
 | HomeControllerTests | Ressursregistrering, redigering, sletting |
-| PublicActorController | Behov, organisjonstilgang og matching |
-| ResourceControllerTests | Ressursoversikt, filtrering og tildeling |
+| PublicActorControllerTests | Behov, organisjonstilgang og matching |
+| ResourcesControllerTests | Ressursoversikt, filtrering og tildeling |
 | IncidentsControllerTests | Opprettelse, redigering og avslutning av hendelser |
 | MatchNeedLifecycleTests | Matching, reservasjon og frigivelse | 
 | RadiusMatcherTests | Avstandsberegning og søkeradius |
@@ -339,7 +343,7 @@ Enhetstestene ble sist kjørt lokalt på Windows med PowerShell og .NET SDK 10 d
 | 30.11.2026 | Lokal maskin / Windows (Powershell, .NET 10) | 169 | 0 |
 
 ### GitHub Actions
-Prosjektet har en GitHub Actions-workflow i .'github/workflows/tester.yml.' som kjører automatiske tester på `ubuntu-latest` ved `push` og `pull_request` mot grenene `main` og `Prøve-Main`.
+Prosjektet har en GitHub Actions-workflow i `.github/workflows/tester.yml` som kjører automatiske tester på `ubuntu-latest` ved `push` og `pull_request` mot grenene `main` og `Prøve-Main`.
 
 Workflowen består av følgende steg:
 1. **Hent koden:** Henter kildekoden fra repositoryet (`actions/checkout@v4`).
@@ -347,7 +351,7 @@ Workflowen består av følgende steg:
 3. **Bygg:** Bygger testprosjektet `H-st-2026-Gruppe-1.Tests/H-st-2026-Gruppe-1.Tests.csproj`.
 4. **Kjør tester:** Kjører testene med `--no-build`.
 
-Workflowen verifiserer at testprosjektet bygger og at testene passerer uten behov for Docker eller en kjørende MariaDB-database, men den bygger ikke Docker-image eller deployer applikasjonen. Status og testloggger kan sjekkes under **Actions**-fanen i GitHub samt direkte på pull requests.
+Workflowen verifiserer at testprosjektet bygger og at testene passerer uten behov for Docker eller en kjørende MariaDB-database, men den bygger ikke Docker-image eller deployer applikasjonen. Status og testlogger kan sjekkes under **Actions**-fanen i GitHub samt direkte på pull requests.
 ![alt text](image.png)
 ![alt text](image-1.png)
 
@@ -374,7 +378,7 @@ Testere:
 | Tester | Tid | Alene? | Stopp/feil | Høyt tenkt |
 |---|---|---|---|---|
 | 1 | 02.56 | Ja | Å registrere behov via kartet og ikke behov siden | "Er det under Behov? Nei, der er det bare en liste." |
-| 2 | 03.45 | Ja | Å registrere behov via kartet og ikke behov siden og tok planlagt istedenfor akkutt. | Ingenting bemerkelsesverdig |
+| 2 | 03.45 | Ja | Å registrere behov via kartet og ikke behov siden og tok planlagt istedenfor akutt. | Ingenting bemerkelsesverdig |
 | 3 | 04.23 | Ja | Å registrere behov via kartet og ikke behov siden | "Nå ble jeg veldig forvirret" |
 
 **Oppgave 3 (offentlig aktør):** Finn en ressurs som passer til behovet du la inn, og gi den til behovet. Når strømmen er på igjen, marker behovet som løst.
@@ -416,7 +420,7 @@ Testerne gjennomførte de samme oppgavene som i Test 1. Begge vurderte hvor lett
 
 **Funn i Test 2**
 
-Det vanskeligste var å registrere ressurser og behov, og å forstå hva selve testoppgaven var. Ved registrering, lette begge testerne først etter registrering på sidene for Ressurser og Behov, men måtte gå tilbake til kartet for å finne registreringsfunksjonen. IT-løsningsarktekt bruke ett par min på å finne frem til løsningen her i første omgang, men synes den fungerte fint. Likevel ble det tydeliggjort at det også burde finnes en knapp for registrering inne på siden i tillegg, gjerne med samme/liknende popup-registreing skjema. Ved registrering av behov opplevdes det også som unødvendig vanskelig at en hendelse måtte opprettes først.
+Det vanskeligste var å registrere ressurser og behov, og å forstå hva selve testoppgaven var. Ved registrering, lette begge testerne først etter registrering på sidene for Ressurser og Behov, men måtte gå tilbake til kartet for å finne registreringsfunksjonen. IT-løsningsarkitekt brukte et par minutter på å finne frem til løsningen her i første omgang, men synes den fungerte fint. Likevel ble det tydeliggjort at det også burde finnes en knapp for registrering inne på siden i tillegg, gjerne med samme/liknende popup-registrering skjema. Ved registrering av behov opplevdes det også som unødvendig vanskelig at en hendelse måtte opprettes først.
 
 Tilbakemeldingene fra testerne var:
 
@@ -426,7 +430,7 @@ Tilbakemeldingene fra testerne var:
 - Stedsnavn, e-postadresse og telefonnummer bør kunne fylles ut automatisk. Brukeren må fortsatt kunne endre kontaktinformasjonen ved behov med tanke på at brukeren selv ikke nødvendigvis alltid er kontaktpersonen.
 - Feilmeldinger bør være på norsk, slik at språket er konsistent i hele løsningen.
 - Søkeknappen på Ressurser-siden åpner redigeringsskjema for en eksisterende ressurs, dette må fikses.
-- Det bør være tydeligere hvor brukeren selv befinner seg på kartet, og tilfluktsted gjorde kartet litt rotete. IT-systemutvikler påpeker at vi kan bruke leafelet sin funksjon for å vise slike ting i layers knappen som allerede eksisterer slik at man selv "velger" når dette skal vises.
+- Det bør være tydeligere hvor brukeren selv befinner seg på kartet, og tilfluktsted gjorde kartet litt rotete. IT-systemutvikler påpeker at vi kan bruke Leaflet sin funksjon for å vise slike ting i layers knappen som allerede eksisterer slik at man selv "velger" når dette skal vises.
 - Tilgjengelige ressurser bør kunne vises med adresse, og ikke koordinater.
 - «Eksporter»-knappen tar mye plass i feeden og bør flyttes til Rapporter. Feeden er allerede "liten" som den er. Løsningsarkitekt, 51, påpeker i denne sammenheng at en filterknapp for å minske filtreringen under søkefeltet ville gjort det litt ryddigere.
 
@@ -454,7 +458,7 @@ En essensiell del av utviklingsprosessen er å teste produktet både underveis o
 | 7 | Sikkerhetstest | Offentlig aktør side er ikke tilgjengelig når du ikke er logget inn som offentlig aktør | Brukere som ikke har rollen offentlig aktør, skal ikke få tilgang til offentlig aktør-sidene.                          | Brukeren blir omdirigert til standard hjemmesiden (HTTP 302)          | Ok                                      |
 
 # Bruk av kunstig intelligens (KI/AI) under prosjektet
-Vi har brukt KI som et støtteverktøy gjennom prosjektet. Vi har ikke brukt KI for å generere ferdig tekst eller kode (unntatt security-review, enhetstestene og oversetting av frontend, se under), men heller som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.
+I utviklingen av dette prosjektet har vi benyttet KI som verktøy, og deler av koden og dokumentasjonen er basert på KI-genererte forslag (se under). Vi har gått gjennom og testet dette før det ble tatt i bruk. Vi har i tillegg brukt KI som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.
 
 ## KI-Verktøy ##
 Disse har hovedsakelig blitt brukt til å forklare tekniske konsepter innenfor programmering, forstå feilmeldinger, videreutvikle ideer til systemets funksjonalitet.
@@ -462,11 +466,11 @@ Disse har hovedsakelig blitt brukt til å forklare tekniske konsepter innenfor p
 •	GitHub Copilot
 Claude ble i tillegg brukt til å skrive enhetstestene og oversetting av frontend. Vi leste gjennom, kjørte og rettet testene og ordvalg før de ble tatt i bruk.
 
+GitHub Copilot er brukt i utviklingsmiljøet og til security-review, og noen commits har Copilot som medforfatter.
+
 Disse ble brukt for å vise til skrivefeil i tekst og omstrukturering, slik at alt blir grammatisk riktig.
 •	ChatGPT
 •	Microsoft Copilot
-
-Vi har selv vurdert, tilpasset og testet forslagene fra KI før implementasjon. KI har dermed blitt brukt som et støtteverktøy for læring, ideutvikling og problemløsning.
 ### Noen prompts vi har brukt aktivt gjennom innleveringen er:
 
 •	Kan du hjelpe oss med å forstå denne feilmeldingen?
@@ -488,7 +492,18 @@ Vi har selv vurdert, tilpasset og testet forslagene fra KI før implementasjon. 
 •   Kan du oversette frontenden fra Engelsk til Norsk?
 
 ## Refleksjon ##
-Alle forslag fra KI ble vurdert og testet før det ble tatt i bruk. KI ble brukt som støtte for læring og problemløsning, ikke som erstatning for eget arbeid. Gruppen hadde selv ansvaret for implementasjon og endelige beslutninger.
+Alle forslag fra KI ble vurdert og testet før det ble tatt i bruk. KI ble brukt som støtte for læring og problemløsning. Gruppen hadde selv ansvaret for implementasjon og endelige beslutninger.
+
+# Gruppemedlemmer
+
+| Fullt navn | GitHub-navn |
+|---|---|
+| Sondre Charman | Ludolf0508 |
+| Steinar Alan Solberg Juhl | IS99NotFound |
+| Rohab Rehmani Khan | rohabr |
+| Tuva Wagtskjold Groos | tuvagroos |
+| Lars Torgeir Engesæth | LarsUIA / Scarpion-bit |
+| Sylvia Mari Birkeland Sundby | SylviaBoss / SylviaMari |
 
 # Bibliografi
 
@@ -500,4 +515,4 @@ Walther, S. (2022, November 7). Understanding Models, Views, and Controllers (C#
 
 MDN. (u.d.). Responsive web design. Hentet fra https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design
 
-I denne oppgaven brukte jeg ChatGPT-5.6 Luna til å identifisere og rette opp grammatiske feil, forbedre språkstrukturen, finne synonymer, forkorte teksten og hjelp med generering av diagrammet i GitHub. Jeg brukte ikke ChatGPT-5.6 Luna til å skrive hele avsnitt, men heller til å forbedre min egen tekst, der jeg korrekturleste og kvalitetssikret teksten. Jeg har brukt ChatGPT i tråd med UiAs retningslinjer for bruk av kunstig intelligens.
+I denne oppgaven brukte vi ChatGPT-5.6 Luna til å identifisere og rette opp grammatiske feil, forbedre språkstrukturen, finne synonymer, forkorte teksten og hjelp med generering av diagrammet i GitHub. Vi brukte ikke ChatGPT-5.6 Luna til å skrive hele avsnitt, men heller til å forbedre egen tekst, der vi korrekturleste og kvalitetssikret teksten. Vi har brukt ChatGPT i tråd med UiAs retningslinjer for bruk av kunstig intelligens.
