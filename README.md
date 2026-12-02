@@ -304,6 +304,7 @@ Enhetstestene ligger i prosjektet `H-st-2026-Gruppe-1.Tests`. Testprosjektet bru
 - xUnit som testrammeverk.
 - Moq til å simulere avhengigheter.
 - SQLite i minnet for tester som trenger database.
+
 Testene bruker ikke den kjørende MariaDB-databasen og krever derfor ikke at Docker er startet.
 
 Med .NET SDK 10 installert så kan du kjøre følgende kommando i hvilken som helst mappe.
@@ -462,15 +463,19 @@ I utviklingen av dette prosjektet har vi benyttet KI som verktøy, og deler av k
 
 ## KI-Verktøy ##
 Disse har hovedsakelig blitt brukt til å forklare tekniske konsepter innenfor programmering, forstå feilmeldinger, videreutvikle ideer til systemets funksjonalitet.
-•	Claude, Sonnet 5/5.5
-•	GitHub Copilot
+
+- Claude, Sonnet 5/5.5
+- GitHub Copilot
+
 Claude ble i tillegg brukt til å skrive enhetstestene og oversetting av frontend. Vi leste gjennom, kjørte og rettet testene og ordvalg før de ble tatt i bruk.
 
 GitHub Copilot er brukt i utviklingsmiljøet og til security-review, og noen commits har Copilot som medforfatter.
 
 Disse ble brukt for å vise til skrivefeil i tekst og omstrukturering, slik at alt blir grammatisk riktig.
-•	ChatGPT
-•	Microsoft Copilot
+
+- ChatGPT
+- Microsoft Copilot
+
 ### Noen prompts vi har brukt aktivt gjennom innleveringen er:
 
 •	Kan du hjelpe oss med å forstå denne feilmeldingen?
