@@ -13,7 +13,7 @@ Webapplikasjonen er en ASP.NET Core MVC-applikasjon som kjøres i en Docker-cont
 - .NET 10 SDK (net10.0)
 - Maskinen må ha tilgang til internett første gang prosjektet bygges, fordi Docker
     henter .NET-images og NuGet-pakker.
-- Nettleseren må ha i tillegg ha internettilgang for å laste data fra blant annet Leaflet, OpenStreetMapn Overpass API og Nominatim.
+- Nettleseren må i tillegg ha internettilgang for å laste data fra blant annet Leaflet, OpenStreetMap, Overpass API og Nominatim.
 
 ### Starte applikasjonen
 
@@ -193,15 +193,87 @@ Ressurser og behov slettes ikke fra databasen. En slettet ressurs får status `w
 
 ## Responsivt design
 
-Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises en oversikt over alle objekter i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen flyttes til bunnen av skjermen og oversikten over objekter havner på bunnen av skjermen i komprimert form. Skjemaer er designet slik at de skal dukke opp i en pop-up over resten av skjermen, noe som sørger for at brukererfaringen blir mer lik uavhengig av skjermstørrelse.
+Vi har tilpasset webapplikasjonen slik at den fungerer på både store og små skjermer. På større skjermer vises en oversikt over alle objekter i et sidepanel ved siden av kartet. På mindre skjermer får kartet mest mulig plass, mens navigasjonen blir endret til ikoner og oversikten over objekter havner på bunnen av skjermen i komprimert form. Skjemaer er designet slik at de skal dukke opp i en pop-up over resten av skjermen, noe som sørger for at brukererfaringen blir mer lik uavhengig av skjermstørrelse.
 
 Det responsive oppsettet er laget med CSS media queries og fleksible høyder og bredder. Vi har også beholdt koblingen mellom kartet og objektregistreringen, slik at et valgt punkt i kartet fyller inn koordinater i skjemaet.  På denne måten kan brukeren registrere ressurser uavhengig av hvilken skjermstørrelse som brukes (MDN, u.d.).
 
 Navigasjonen bruker Bootstrap Icons for å gjøre knappene og sidene lettere å kjenne igjen.
 
+## Oversikt over funksjoner, navigasjon og roller
+
+ResQ kobler ressurser fra ressursleverandører med behov fra offentlige aktører. Systemet har to brukerroller. I tillegg kan åpne et begrenset kart som en gjest.
+
+### Roller
+
+| Rolle | Beskrivelse | Startside |
+|---|---|---|
+| Gjest | Ikke innlogget. ser type og fylke for aktive hendelser, men kan ikke se beskrivelsen eller den nøyaktige posisjonen. | `/Guest` |
+| Ressursleverandør (`CivilianProvider`) | Registrerer ressurser og svarer på forslagene til en offentlig aktør. | `/Home/Index` |
+| Offentlig aktør (`PublicActor`) | Tilhører en organisasjon. Registrerer behov og hendelser, og kan sende forslag om å matche ressurser som passer. | `/PublicActor/DashboardIndex` |
+
+Rollen velges når kontoen opprettes i det nåværende systemet. Offentlige aktører må også velge organisasjonen de tilhører. Dette er en del av demo løsningen, i det endelige systemet vil default-rollen være ressursleverandør.
+
+### Navigasjon
+
+| Menyvalg | Gjest | Ressursleverandør | Offentlig aktør | Innhold |
+|---|---|---|---|---|
+| Kart | Ja | Ja |Ja | Kart og oversikt, tilpasset pr rolle |
+| Hendelser | Nei | Ja |Ja | Aktive og løste hendelser, med søk / filtrering |
+| Ressurser | Nei | Ja | Nei | Egne ressurser, forespørsler om matching |
+| Behov | Nei | Nei | Ja | Åpne behov, med filtrering |
+| Matching | Nei | Nei | Ja | Ressurser som passer til et valgt behov |
+| Rapporter | Nei | Nei | Ja | Oversikt og eksport |
+
+Innloggede brukere har en Registrer-knapp i toppmenyen. Ressursleverandør kan registrere ressurser, mens offentlige aktører kan registrere behov og hendelser. Det er også mulig å registrere ved å trykke på kartet.
+
+I brukermenyen kan alle bytte mellom Light/Dark mode for å endre utseende til nettsiden. Innloggede brukere har en knapp for å logge ut, og gjester kan logge inn eller registrere en ny bruker. I mobil-layout ligger menyen fortsatt øverst, men menyvalgene blir redusert til ikoner.
+
+### Funksjoner og tilgang
+
+Tabellen viser hva hver rolle kan gjøre i applikasjonen.
+
+| Funksjon | Gjest | Ressursleverandør | Offentlig aktør |
+|---|---|---|---|
+| Se hendelser | ser type og fylket | Ja | Ja |
+| Registrere hendelser | Nei | Nei | Ja |
+| Redigere / løse / reaktivere hendelser | Nei | Nei | Hendelser for egen organisasjon |
+| Se ressurser på kartet | Nei | Egne | Tilgjengelig, og utilgjengelige gjennom filtrering |
+| Registrere ressurser | Nei | Ja | Nei |
+| Redigere / trekke tilbake ressurser | Nei | Egne | Nei |
+| Se behov | Nei | Behov knyttet til egne forespørsler | Kan se alle behov på kartet, og organisasjonens behov under Behov |
+| Registrere behov | Nei | Nei | Ja |
+| Redigere / slette / markere behov som løst | Nei | Nei | Egne |
+| Sende / trekke matching forslag | Nei | Nei | Behov i organisasjonen |
+| Godta / avslå forslag | Nei | Egne ressurser | Nei |
+| Se rapporter og eksport til CSV / JSON / PDF | Nei | Nei | Ja |
+
+Et behov må knyttes til en hendelse når det opprettes. Behov og ressurser blir beholdt i databasen for historikk når de blir slettet. For å markere et behov som løst må det ha en tildelt ressurs som har blitt akseptert av ressursleverandøren. Rapportene kan filtreres etter region.
+
+### Kart og oversikt
+
+- Alle rollene kan bytte mellom standardkart, topografisk kart og flyfoto, vise egen posisjon og måle avstanden mellom to punkter. Egen posisjon krever at nettleseren får tilgang til posisjon.
+- Gjester og ressursleverandører kan filtrere survival locations på kartet.
+- Offentlige aktører kan filtrere ressurser etter kategori.
+- Innloggede brukere kan søke og filtrere etter type og avstand i operativ oversikt menyen til venstre for kartet. På mobil-layot finnes den nederst på skjermen.
+- Innloggede brukere får en forklaring for fargekodene nederst til høyre i kartet. Rød er akutt behov, gul er planlagt behov, grønn er tilgjengelig ressurs og blå er offentlig aktør. Hendelser vises som blå.
+
+### Behov til matching
+
+1. Offentlig aktør registrerer et behov. Status er **Ny**.
+2. Under matching vises tilgjengelige ressurser i samme kategori, sortert etter avstand. Søkeradiusen kan endres.
+3. Offentlig aktør sender et forslag. Behovet får da statusen **Vurderes**.
+4. Ressursleverandøren velger **Godta** eller **Avslå** på ressursen. Når forslaget er godtat blir behovet **Tildelt** og ressursen utilgjengelig. Hvis forslaget blir avslåt blir behovet **Ny** igjen.
+5. Når behovet løses, slettes eller fristen går ut, avsluttes matchingen og ressursen blir tilgjengelig igjen.
+
+### Innlogging og tilgangskontroll
+
+Innlogging blir gjort med brukernavn, passord og en sekssifret 2FA kode. Koden vises på skjermen i demoen. Den varer i 5 minutter, kan brukes en gang og tillater kun 3 forsøk. Kontoen blir midlertidig låst etter 10 innloggings forsøk. Innlogging varer i åtte timer, og fornyes ved bruk.
+
+Alle sidene med unntak av innlogging, registrering og gjestekart, krever innlogging. Tilgang kontrolleres av serveren med roller, eierskap og organisasjon. Hvis en bruker åpner en side som krever en annen rolle, sendes de tilbake til sin egen startsiden.
+
 ## Brukerregistrering, innlogging og sikkerhet
 
-ResQ har to gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. MVC-handlinger krever innlogging som standard. Login, registrering og gjestesiden er åpne uten innlogging, mens utvalgte handlinger krever en bestemt rolle.
+ResQ har gjestetilgang og to brukerroller: `PublicActor` og `CivilianProvider`. MVC-handlinger krever innlogging som standard. Login, registrering og gjestesiden er åpne uten innlogging, mens utvalgte handlinger krever en bestemt rolle.
 
 Registrering oppretter en bruker gjennom ASP.NET Core Identity, som lagrer passordet som en hash. Appen oppretter også en profil for rollen og sender brukeren tilbake til login; registrering logger ikke inn brukeren automatisk. Ved innlogging kontrolleres passordet før et sekssifret kodesteg. Koden lagres i minnet i opptil fem minutter og kan prøves tre ganger. Den vises i samme nettleser, så dette er en demo av et ekstra steg – ikke reell tofaktorautentisering. Godkjent innlogging oppretter en `HttpOnly`-cookie med bruker- og rolleopplysninger. `PublicActor` sendes til sitt dashboard, mens `CivilianProvider` sendes til Home-siden.
 
@@ -221,8 +293,7 @@ Kontoene under kommer fra `database/seed-demo.sql` og er ment for lokal testing 
 
 Alle testbrukere har 2FA, kode for dette kommer opp på skjermen når du prøver å logge inn.
 
-### Enhetstester
-Disse passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke brukes for reelle kontoer eller i et produksjonsmiljø. Tabellen må oppdateres dersom det gjøres endringer i demobrukerne eller seed-dataene.
+Passordene er bevisst enkle og kun ment for lokal testing og demo. De skal ikke brukes for reelle kontoer eller i et produksjonsmiljø. Tabellen må oppdateres dersom det gjøres endringer i demobrukerne eller seed-dataene.
 
 ## Enhetstester
 Enhetstestene ligger i prosjektet `H-st-2026-Gruppe-1.Tests`. Testprosjektet bruker:
