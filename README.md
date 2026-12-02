@@ -458,7 +458,7 @@ En essensiell del av utviklingsprosessen er å teste produktet både underveis o
 | 7 | Sikkerhetstest | Offentlig aktør side er ikke tilgjengelig når du ikke er logget inn som offentlig aktør | Brukere som ikke har rollen offentlig aktør, skal ikke få tilgang til offentlig aktør-sidene.                          | Brukeren blir omdirigert til standard hjemmesiden (HTTP 302)          | Ok                                      |
 
 # Bruk av kunstig intelligens (KI/AI) under prosjektet
-I utviklingen av dette prosjektet har vi benyttet KI som verktøy, og deler av koden og dokumentasjonen er basert på KI-genererte forslag (se under). Vi har gått gjennom og testet dette før det ble tatt i bruk. Vi har i tillegg brukt KI som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.
+I utviklingen av dette prosjektet har vi benyttet KI som verktøy, og deler av koden og dokumentasjonen er basert på KI-genererte forslag. Vi har gått gjennom og testet dette før det ble tatt i bruk. Vi har i tillegg brukt KI som læringsverktøy, til å skjønne hva oppgaven spør om, feilsøking og forklaring av feilmeldinger, men også om vi mangler noe i teksten, eller dokumentasjon.
 
 ## KI-Verktøy ##
 Disse har hovedsakelig blitt brukt til å forklare tekniske konsepter innenfor programmering, forstå feilmeldinger, videreutvikle ideer til systemets funksjonalitet.
